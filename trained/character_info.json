@@ -1,0 +1,17 @@
+{
+    "deflaut_character": "胡桃(测试)",
+    "characters_and_emotions": {
+        "胡桃(测试)": [
+            "default"
+        ],
+        "花火": [
+            "default",
+            "平常的",
+            "慢速病娇",
+            "傻白甜",
+            "平静的",
+            "疯批",
+            "聊天"
+        ]
+    }
+}
