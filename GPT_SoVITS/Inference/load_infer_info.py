@@ -1,12 +1,14 @@
 global character_name
 
 import os, json, sys
+
 now_dir = os.getcwd()
 sys.path.append(now_dir)
 sys.path.append(os.path.join(now_dir, "GPT_SoVITS"))
 
-from inference_core import inference, tts_pipline, get_streaming_tts_wav
+from Inference.inference_core import inference, tts_pipline, get_streaming_tts_wav
 from TTS_infer_pack.TTS import TTS, TTS_Config
+
 
 def load_infer_config(character_path):
     config_path = os.path.join(character_path, "infer_config.json")
@@ -16,6 +18,7 @@ def load_infer_config(character_path):
     if config.get("ref_wav_path") is not None:
         return update_config_version(character_path)
     return config
+
 
 import os
 import json
@@ -30,7 +33,8 @@ if os.path.exists(config_path):
         config = json.load(f)
         models_path = config.get("models_path", "trained")
 
-def remove_character_path(full_path,character_path):
+
+def remove_character_path(full_path, character_path):
     # 从full_path中移除character_path部分
     relative_path = full_path.replace(character_path, '')
     # 如果relative_path以路径分隔符开头，去除它
@@ -40,9 +44,8 @@ def remove_character_path(full_path,character_path):
 
 
 def update_config_version(character_path):
-    
     config_path = os.path.join(character_path, "infer_config.json")
-    
+
     try:
         with open(config_path, 'r', encoding='utf-8') as f:
             config = json.load(f)
@@ -50,7 +53,7 @@ def update_config_version(character_path):
         if config.get("ref_wav_path") is not None:
             config["emotion_list"] = {
                 "default": {
-                    "ref_wav_path": remove_character_path(config["ref_wav_path"],character_path),
+                    "ref_wav_path": remove_character_path(config["ref_wav_path"], character_path),
                     "prompt_text": config["prompt_text"],
                     "prompt_language": config["prompt_language"]
                 }
@@ -58,8 +61,8 @@ def update_config_version(character_path):
             config.pop("ref_wav_path", None)
             config.pop("prompt_text", None)
             config.pop("prompt_language", None)
-            config["sovits_path"] = remove_character_path(config["sovits_path"],character_path)
-            config["gpt_path"] = remove_character_path(config["gpt_path"],character_path)
+            config["sovits_path"] = remove_character_path(config["sovits_path"], character_path)
+            config["gpt_path"] = remove_character_path(config["gpt_path"], character_path)
             with open(config_path, 'w', encoding='utf-8') as f:
                 json.dump(config, f, ensure_ascii=False, indent=4)
         return config
@@ -83,7 +86,7 @@ def auto_generate_infer_config(character_path):
             # 构建文件的完整路径
             full_path = os.path.join(dirpath, file)
             # 从full_path中移除character_path部分
-            relative_path = remove_character_path(full_path,character_path)
+            relative_path = remove_character_path(full_path, character_path)
             # 根据文件扩展名和变量是否已赋值来更新变量
             if file.lower().endswith(".ckpt") and ckpt_file_found is None:
                 ckpt_file_found = relative_path
@@ -94,13 +97,12 @@ def auto_generate_infer_config(character_path):
             elif file.lower().endswith(".mp3"):
                 import pydub
                 # Convert mp3 to wav
-                wav_file_path = os.path.join(dirpath,os.path.splitext(file)[0] + ".wav")
-
+                wav_file_path = os.path.join(dirpath, os.path.splitext(file)[0] + ".wav")
 
                 pydub.AudioSegment.from_mp3(full_path).export(wav_file_path, format="wav")
                 if wav_file_found is None:
-                    wav_file_found = remove_character_path(os.path.join(dirpath,os.path.splitext(file)[0] + ".wav"),character_path)
-                    
+                    wav_file_found = remove_character_path(os.path.join(dirpath, os.path.splitext(file)[0] + ".wav"),
+                                                           character_path)
 
     # Initialize infer_config with gpt_path and sovits_path regardless of wav_file_found
     infer_config = {
@@ -127,7 +129,7 @@ def auto_generate_infer_config(character_path):
     if ckpt_file_found and pth_file_found:
         infer_config_path = os.path.join(character_path, "infer_config.json")
         try:
-            with open(infer_config_path , 'w', encoding='utf-8') as f:
+            with open(infer_config_path, 'w', encoding='utf-8') as f:
                 json.dump(infer_config, f, ensure_ascii=False, indent=4)
         except IOError as e:
             print(f"无法写入文件: {infer_config_path}. 错误: {e}")
@@ -139,22 +141,22 @@ def auto_generate_infer_config(character_path):
 
 def load_character(cha_name):
     global character_name
-    
-    character_path=os.path.join(models_path,cha_name)
+
+    character_path = os.path.join(models_path, cha_name)
     try:
         # 加载配置
         config = load_infer_config(character_path)
-        
+
         # 尝试从环境变量获取gpt_path，如果未设置，则从配置文件读取
-        gpt_path = os.path.join(character_path,config.get("gpt_path"))
+        gpt_path = os.path.join(character_path, config.get("gpt_path"))
         # 尝试从环境变量获取sovits_path，如果未设置，则从配置文件读取
-        sovits_path = os.path.join(character_path,config.get("sovits_path"))
+        sovits_path = os.path.join(character_path, config.get("sovits_path"))
     except:
         try:
             # 尝试调用auto_get_infer_config
             auto_generate_infer_config(character_path)
             load_character(cha_name)
-            return 
+            return
         except:
             # 报错
             raise Exception("找不到模型文件！请把有效模型放置在模型文件夹下，确保其中至少有pth、ckpt和wav三种文件。")
@@ -163,6 +165,7 @@ def load_character(cha_name):
     tts_pipline.init_t2s_weights(gpt_path)
     tts_pipline.init_vits_weights(sovits_path)
     print(f"加载角色成功: {cha_name}")
+
 
 def get_deflaut_character_name():
     import os
@@ -182,18 +185,20 @@ def get_deflaut_character_name():
     if default_character is None or not os.path.exists(os.path.join(models_path, default_character)):
         # List all items in models_path
         all_items = os.listdir(models_path)
-        
+
         # Filter out only directories (folders) from all_items
         trained_folders = [item for item in all_items if os.path.isdir(os.path.join(models_path, item))]
-        
+
         # If there are any directories found, set the first one as the default character
         if trained_folders:
             default_character = trained_folders[0]
 
     return default_character
 
+
 character_name = get_deflaut_character_name()
 load_character(character_name)
+
 
 def match_character_emotion(character_path):
     if not os.path.exists(os.path.join(character_path, "reference_audio")):
@@ -202,21 +207,21 @@ def match_character_emotion(character_path):
 
 
 def get_wav_from_text_api(
-    text,
-    text_language,
-    batch_size=1,
-    speed_factor=1.0,
-    top_k=12,
-    top_p=0.6,
-    temperature=0.6,
-    character_emotion="default",
-    stream=False,
+        text,
+        text_language,
+        batch_size=1,
+        speed_factor=1.0,
+        top_k=12,
+        top_p=0.6,
+        temperature=0.6,
+        character_emotion="default",
+        stream=False,
 ):
     # 加载环境配置
     config = load_infer_config(os.path.join(models_path, character_name))
 
     # 尝试从配置中提取参数，如果找不到则设置为None
-    ref_wav_path =  None
+    ref_wav_path = None
     prompt_text = None
     prompt_language = None
     if character_emotion == "auto":
@@ -224,16 +229,16 @@ def get_wav_from_text_api(
         ref_wav_path, prompt_text, prompt_language = match_character_emotion(os.path.join(models_path, character_name))
     if ref_wav_path is None:
         # 未能通过auto匹配到情感，就尝试使用指定的情绪列表
-        emotion_list=config.get('emotion_list', None)# 这是新版的infer_config文件，如果出现错误请删除infer_config.json文件，让系统自动生成 
-        now_emotion="default"
+        emotion_list = config.get('emotion_list', None)  # 这是新版的infer_config文件，如果出现错误请删除infer_config.json文件，让系统自动生成
+        now_emotion = "default"
         for emotion, details in emotion_list.items():
             print(emotion)
-            if emotion==character_emotion:
-                now_emotion=character_emotion
+            if emotion == character_emotion:
+                now_emotion = character_emotion
                 break
         for emotion, details in emotion_list.items():
-            if emotion==now_emotion:
-                ref_wav_path = os.path.join(os.path.join(models_path,character_name), details['ref_wav_path'])
+            if emotion == now_emotion:
+                ref_wav_path = os.path.join(os.path.join(models_path, character_name), details['ref_wav_path'])
                 prompt_text = details['prompt_text']
                 prompt_language = details['prompt_language']
                 break
@@ -259,13 +264,13 @@ def get_wav_from_text_api(
         "top_k": top_k,
         "top_p": top_p,
         "temperature": temperature,
-        "text_split_method": "智能切分", 
+        "text_split_method": "智能切分",
         "batch_size": batch_size,
         "speed_factor": speed_factor,
         "ref_text_free": ref_free,
-        "split_bucket":True,
-        "return_fragment":stream,
-        
+        "split_bucket": True,
+        "return_fragment": stream,
+
     }
     # 调用原始的get_tts_wav函数
     # 注意：这里假设get_tts_wav函数及其所需的其它依赖已经定义并可用
@@ -284,7 +289,7 @@ def update_character_info():
             try:
                 with open(os.path.join(models_path, character_subdir, "infer_config.json"), "r", encoding='utf-8') as f:
                     config = json.load(f)
-                    emotion_list=[emotion for emotion in config.get('emotion_list', None)]
+                    emotion_list = [emotion for emotion in config.get('emotion_list', None)]
                     if emotion_list is not None:
                         characters_and_emotions[character_subdir] = emotion_list
                     else:
@@ -293,10 +298,12 @@ def update_character_info():
                 characters_and_emotions[character_subdir] = ["default"]
         else:
             characters_and_emotions[character_subdir] = ["default"]
-                    
+
     with open(os.path.join(models_path, "character_info.json"), "w", encoding='utf-8') as f:
-        json.dump({"deflaut_character": default_character, "characters_and_emotions": characters_and_emotions}, f, ensure_ascii=False, indent=4)
+        json.dump({"deflaut_character": default_character, "characters_and_emotions": characters_and_emotions}, f,
+                  ensure_ascii=False, indent=4)
 
     return {"deflaut_character": default_character, "characters_and_emotions": characters_and_emotions}
+
 
 update_character_info()

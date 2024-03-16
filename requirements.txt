@@ -36,3 +36,4 @@ flask_httpauth
 wave
 openai
 langchain
+langchain_openai
