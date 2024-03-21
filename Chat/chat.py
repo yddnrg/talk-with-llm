@@ -16,6 +16,7 @@ from langchain.memory import ConversationBufferMemory
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.runnables import RunnableLambda, RunnablePassthrough
 from langchain_openai import ChatOpenAI
+from BaichuanChatModel import BaichuanChatModel
 
 app = Flask(__name__)
 
@@ -23,7 +24,9 @@ app = Flask(__name__)
 class Conversation:
 
     def __init__(self, template):
-        self.model = ChatOpenAI(streaming=True, max_tokens=2048)
+        self.model = BaichuanChatModel()
+
+        # self.model = ChatOpenAI(streaming=True, max_tokens=2048)
 
         self.memory = ConversationBufferMemory(return_messages=True)
 
@@ -58,6 +61,14 @@ class Conversation:
         for token in ret:
             self.history[-1][1] += token.content
             yield self.history
+
+    def baichuan_bot_stream(self, history):
+        ret = self.chain.stream({"query": history[-1][0]})
+        self.history[-1][1] = ""
+        for token in ret:
+            new_content = token.content[len(self.history[-1][1]):]
+            self.history[-1][1] = token.content
+            yield new_content
 
     def bot(self, history):
         ret = self.chain.invoke({"query": history[-1][0]})
