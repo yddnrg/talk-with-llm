@@ -11,6 +11,7 @@ SoVITS_weights
 TEMP
 Chat/mykey.py
 Chat/Baichuan2-13B-Chat
+Chat/Baichuan2-13B-Chat-4bit
 
 ffmpeg.exe
 ffprobe.exe

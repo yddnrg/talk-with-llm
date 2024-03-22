@@ -5,7 +5,6 @@
     "device": "cpu",
     "batch_size": 15,
     "is_share": "false",
-    "enable_auth": "false",
     "user": {
         "admin": "admin123"
     },

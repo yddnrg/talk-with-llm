@@ -269,12 +269,12 @@ with (gr.Blocks() as app):
                 btn = gr.UploadButton("📁", file_types=["image", "video", "audio"])
 
             txt_msg = txt.submit(conv.user, [txt, chatbot], [txt, chatbot], queue=False
-                                 ).then(conv.bot_stream, chatbot, chatbot
+                                 ).then(conv.baichuan_bot_stream, chatbot, chatbot
                                         ).then(save_bot_res, chatbot, text_for_speech)
             txt_msg.then(lambda: gr.Textbox(interactive=True), None, [txt], queue=False)
 
             file_msg = btn.upload(conv.file, [btn, chatbot], [chatbot], queue=False).then(
-                conv.bot_stream, chatbot, chatbot
+                conv.baichuan_bot_stream, chatbot, chatbot
             )
 
             chatbot.like(print_like_dislike, None, None)
