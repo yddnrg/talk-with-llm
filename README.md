@@ -23,11 +23,14 @@ pip install -r requirements.txt
     3. 可从release中下载角色模型文件，解压后放在根目录 `trained`
        文件夹中，release中模型非本人训练，在TTS-GPT-SoVITS项目的[分享](https://www.yuque.com/xter/zibxlp/gsximn7ditzgispg)
        中下载的
+    4. 下载[Baichuan2-7B](https://huggingface.co/baichuan-inc/Baichuan2-7B-Chat)，并放置在 `Chat` 目录中
+    5. 下载[paraformer-zh](https://www.modelscope.cn/models/iic/speech_paraformer-large-vad-punc_asr_nat-zh-cn-16k-common-vocab8404-pytorch/files)，并放置在 `Chat` 目录中
 
 3. **启动**：
-    1. 修改 `Chat/chat.py` 中的 `os.environ["OPENAI_API_KEY"]` 与 `os.environ["SERPAPI_API_KEY"]`
-    2. 运行 `Chat/chat.py` ，注意terminal在根目录下启动，使用pycharm注意修改右上角编译选项 `Edit Configuration`
+    1. 运行 `Chat/trans_to_4bit.py` 量化Baichuan2-7B
+    2. 运行 `Chat/tts_backend.py` 注意terminal在根目录下启动，使用pycharm注意修改右上角编译选项 `Edit Configuration`
        中的 `Working directory` 为项目根目录
+    3. 运行 `Chat/webui.py` ，注意启动目录同上
 
 以下为[原项目](https://github.com/RVC-Boss/GPT-SoVITS)说明
 
