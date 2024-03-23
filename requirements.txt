@@ -39,3 +39,5 @@ langchain
 langchain_openai
 bigdl-llm
 transformers_stream_generator
+modelscope
+funasr

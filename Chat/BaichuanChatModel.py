@@ -3,30 +3,19 @@ from langchain_core.callbacks import (
     AsyncCallbackManagerForLLMRun,
     CallbackManagerForLLMRun,
 )
-from langchain_core.language_models import BaseChatModel, SimpleChatModel
-from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage, HumanMessage
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
-from langchain_core.runnables import run_in_executor, RunnableLambda, RunnablePassthrough
-from langchain.memory import ConversationBufferMemory
-from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from operator import itemgetter
+from langchain_core.runnables import run_in_executor
 
 from bigdl.llm.transformers import AutoModelForCausalLM
 from transformers import AutoTokenizer
 import torch
 
 
-# model_path = "Chat/Baichuan2-13B-Chat"
-# model_low_bit_path = "Chat/Baichuan2-13B-Chat-4bit"
-# model = AutoModelForCausalLM.from_pretrained(model_path,
-#                                              load_in_4bit=True,
-#                                              trust_remote_code=True)
-# model.save_low_bit(model_low_bit_path)
-
-
 class BaichuanChatModel(BaseChatModel):
     model_path = "Chat/Baichuan2-13B-Chat"
-    model_low_bit_path = "Chat/Baichuan2-13B-Chat-4bit"
+    model_low_bit_path = "Chat/Baichuan2-7B-Chat-4bit"
     model = AutoModelForCausalLM.load_low_bit(model_low_bit_path,
                                               trust_remote_code=True)
     tokenizer = AutoTokenizer.from_pretrained(model_path,
@@ -54,8 +43,17 @@ class BaichuanChatModel(BaseChatModel):
                   downstream and understand why generation stopped.
             run_manager: A run manager with callbacks for the LLM.
         """
-        last_message = messages[-1].content
-        tokens = self.model.chat(self.tokenizer, [{"role": "user", "content": last_message}])
+        history = [{"role": "system", "content": None}]
+        with torch.inference_mode():
+            for i, message in enumerate(messages):
+                history[i]["content"] = message.content
+                if i % 2 == 0:
+                    history += [{"role": "user", "content": None}]
+                else:
+                    history += [{"role": "assistant", "content": None}]
+        history.pop()
+        print(history)
+        tokens = self.model.chat(self.tokenizer, history)
         message = AIMessage(content=tokens)
         generation = ChatGeneration(message=message)
         return ChatResult(generations=[generation])
@@ -84,14 +82,22 @@ class BaichuanChatModel(BaseChatModel):
                   downstream and understand why generation stopped.
             run_manager: A run manager with callbacks for the LLM
         """
-        last_message = messages[-1].content
-        my_msg = [{"role": "user", "content": last_message}]
-        for response in self.model.chat(self.tokenizer, my_msg, stream=True):
-            chunk = ChatGenerationChunk(message=AIMessageChunk(content=response))
-            if run_manager:
-                run_manager.on_llm_new_token(response, chunk=chunk)
+        history = [{"role": "system", "content": None}]
+        with torch.inference_mode():
+            for i, message in enumerate(messages):
+                history[i]["content"] = message.content
+                if i % 2 == 0:
+                    history += [{"role": "user", "content": None}]
+                else:
+                    history += [{"role": "assistant", "content": None}]
+            history.pop()
+            print(history)
+            for response in self.model.chat(self.tokenizer, history, stream=True):
+                chunk = ChatGenerationChunk(message=AIMessageChunk(content=response))
+                if run_manager:
+                    run_manager.on_llm_new_token(response, chunk=chunk)
 
-            yield chunk
+                yield chunk
 
     async def _astream(
             self,
@@ -130,36 +136,3 @@ class BaichuanChatModel(BaseChatModel):
         """Return a dictionary of identifying parameters."""
         return {"model_path": self.model_path, "model_low_bit_path": self.model_low_bit_path, "model": self.model,
                 "tokenizer": self.tokenizer}
-
-
-template = [("system", "你是一个专业的AI助手。"), MessagesPlaceholder(variable_name="history"), ("human", "{query}")]
-
-model = BaichuanChatModel(n=3)
-
-memory = ConversationBufferMemory(return_messages=True)
-
-prompt = ChatPromptTemplate.from_messages(template)
-
-chain = (
-        RunnablePassthrough.assign(
-            history=RunnableLambda(memory.load_memory_variables) | itemgetter("history")
-        )
-        | prompt
-        | model
-)
-# print('-' * 20, 'Output', '-' * 20)
-last_str = ""
-
-ret = chain.stream({"query": "你好，我是bob"})
-for token in ret:
-    new_content = token.content[len(last_str):]
-    print(new_content, end="")
-    last_str = token.content
-memory.save_context({"input": "你好，我是bob"}, {"output": last_str})
-
-last_str = ""
-ret = chain.stream({"query": "我是谁"})
-for token in ret:
-    new_content = token.content[len(last_str):]
-    print(new_content, end="")
-    last_str = token.content
