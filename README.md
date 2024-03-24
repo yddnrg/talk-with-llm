@@ -1,7 +1,7 @@
 ## 简介
 
-本项目为基于[GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS)
-项目和[TTS-GPT-SoVITS](https://github.com/X-T-E-R/TTS-for-GPT-soVITS)项目的个人练习，使用langchain实现智能助手+语音生成
+本项目基于[GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS)
+和[TTS-GPT-SoVITS](https://github.com/X-T-E-R/TTS-for-GPT-soVITS)，使用langchain实现智能助手+语音生成
 
 ## 使用
 
