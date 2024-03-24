@@ -1,5 +1,5 @@
 {
-    "deflaut_character": "胡桃(测试)",
+    "deflaut_character": "阿梓",
     "characters_and_emotions": {
         "胡桃(测试)": [
             "default"
@@ -12,6 +12,9 @@
             "平静的",
             "疯批",
             "聊天"
+        ],
+        "阿梓": [
+            "default"
         ]
     }
 }
