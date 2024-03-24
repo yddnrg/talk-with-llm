@@ -16,7 +16,7 @@ sys.path.append(os.path.join(now_dir, "GPT_SoVITS"))
 
 os.environ["OPENAI_API_KEY"] = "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"
 os.environ["SERPAPI_API_KEY"] = "9200796cba4b2569d70549a440e2ee16c690401256613ec3cdeffc46edb47652"
-template = [("system", "你是一个专业的AI助手。"), MessagesPlaceholder(variable_name="history"), ("human", "{query}")]
+template = [("system", "你是一个专业的AI助手。"), MessagesPlaceholder(variable_name="history"), ("human", "{input}")]
 
 conv = Conversation(template)
 
@@ -57,7 +57,6 @@ default_endpoint_data = """{
         "save_temp": "False"
     }
 }"""
-default_text = "我是一个粉刷匠，粉刷本领强。我要把那新房子，刷得更漂亮。刷了房顶又刷墙，刷子像飞一样。哎呀我的小鼻子，变呀变了样。"
 
 global p, streamAudio
 p = pyaudio.PyAudio()
@@ -245,7 +244,7 @@ with (gr.Blocks() as app):
 
 
             def save_bot_res(history):
-                conv.memory.save_context({"input": history[-1][0]}, {"output": history[-1][1]})
+                conv.memory.save_context({"query": history[-1][0]}, {"output": history[-1][1]})
                 return history[-1][1]
 
 
@@ -269,12 +268,13 @@ with (gr.Blocks() as app):
                 btn = gr.UploadButton("📁", file_types=["image", "video", "audio"])
 
             txt_msg = txt.submit(conv.user, [txt, chatbot], [txt, chatbot], queue=False
-                                 ).then(conv.baichuan_bot_stream, chatbot, chatbot
-                                        ).then(save_bot_res, chatbot, text_for_speech)
+                                 ).then(conv.bot_stream, chatbot, chatbot
+                                        ).then(save_bot_res, chatbot, text_for_speech
+                                               ).then(conv.read_aloud, chatbot, None)
             txt_msg.then(lambda: gr.Textbox(interactive=True), None, [txt], queue=False)
 
             file_msg = btn.upload(conv.file, [btn, chatbot], [chatbot], queue=False).then(
-                conv.baichuan_bot_stream, chatbot, chatbot
+                conv.bot_stream, chatbot, chatbot
             )
 
             chatbot.like(print_like_dislike, None, None)

@@ -132,7 +132,9 @@ class BaichuanChatModel(BaseChatModel):
                 "tokenizer": self.tokenizer}
 
 
-template = [("system", "你是一个专业的AI助手。"), MessagesPlaceholder(variable_name="history"), ("human", "{query}")]
+
+
+template = [("system", "你是一个专业的AI助手。"), MessagesPlaceholder(variable_name="history"), ("human", "{input}")]
 
 model = BaichuanChatModel(n=3)
 
@@ -147,18 +149,19 @@ chain = (
         | prompt
         | model
 )
-# print('-' * 20, 'Output', '-' * 20)
+print('-' * 20, 'Output', '-' * 20)
 last_str = ""
 
-ret = chain.stream({"query": "你好，我是bob"})
+ret = chain.stream({"input": "你好，我是bob"})
 for token in ret:
     new_content = token.content[len(last_str):]
     print(new_content, end="")
     last_str = token.content
 memory.save_context({"input": "你好，我是bob"}, {"output": last_str})
-
+print()
+print('-' * 20, 'Output', '-' * 20)
 last_str = ""
-ret = chain.stream({"query": "我是谁"})
+ret = chain.stream({"input": "我刚刚说了什么"})
 for token in ret:
     new_content = token.content[len(last_str):]
     print(new_content, end="")
