@@ -146,13 +146,12 @@ def get_streaming_tts_wav(params):
                 pass
 
     else:
-        pass
         # Send chunk files
-        # i = 0
-        # format = "wav"
-        # for chunk in chunks:
-        #     i += 1
-        #     file = f"{tempfile.gettempdir()}/{i}.{format}"
-        #     segment = AudioSegment(chunk, frame_rate=32000, sample_width=2, channels=1)
-        #     segment.export(file, format=format)
-        #     yield file
+        i = 0
+        format = "wav"
+        for chunk in chunks:
+            i += 1
+            file = f"{tempfile.gettempdir()}/{i}.{format}"
+            segment = AudioSegment(chunk, frame_rate=32000, sample_width=2, channels=1)
+            segment.export(file, format=format)
+            yield file

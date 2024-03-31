@@ -41,3 +41,5 @@ bigdl-llm
 transformers_stream_generator
 modelscope
 funasr
+pypdf
+unstructured

@@ -21,6 +21,8 @@ class BaichuanChatModel(BaseChatModel):
     tokenizer = AutoTokenizer.from_pretrained(model_path,
                                               trust_remote_code=True)
 
+    message_map = {"SystemMessage": "system", "HumanMessage": "user", "AIMessage": "assistant"}
+
     def _generate(
             self,
             messages: List[BaseMessage],
@@ -43,15 +45,15 @@ class BaichuanChatModel(BaseChatModel):
                   downstream and understand why generation stopped.
             run_manager: A run manager with callbacks for the LLM.
         """
-        history = [{"role": "system", "content": None}]
+        history = []
         with torch.inference_mode():
             for i, message in enumerate(messages):
-                history[i]["content"] = message.content
-                if i % 2 == 0:
-                    history += [{"role": "user", "content": None}]
+                if type(message).__name__ == "SystemMessage" and history:
+                    history[0][
+                        "content"] = f"{messages[0].content}你们之间发生过对话，对话内容的梗概如下：{message.content}"
                 else:
-                    history += [{"role": "assistant", "content": None}]
-        history.pop()
+                    history += [{"role": self.message_map[type(message).__name__], "content": message.content}]
+
         print(history)
         tokens = self.model.chat(self.tokenizer, history)
         message = AIMessage(content=tokens)
@@ -82,15 +84,15 @@ class BaichuanChatModel(BaseChatModel):
                   downstream and understand why generation stopped.
             run_manager: A run manager with callbacks for the LLM
         """
-        history = [{"role": "system", "content": None}]
+        history = []
         with torch.inference_mode():
             for i, message in enumerate(messages):
-                history[i]["content"] = message.content
-                if i % 2 == 0:
-                    history += [{"role": "user", "content": None}]
+                if type(message).__name__ == "SystemMessage" and history:
+                    history[0][
+                        "content"] = f"{messages[0].content}你们之间发生过对话，对话内容的梗概如下：{message.content}"
                 else:
-                    history += [{"role": "assistant", "content": None}]
-            history.pop()
+                    history += [{"role": self.message_map[type(message).__name__], "content": message.content}]
+
             print(history)
             for response in self.model.chat(self.tokenizer, history, stream=True):
                 chunk = ChatGenerationChunk(message=AIMessageChunk(content=response))

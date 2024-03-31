@@ -12,23 +12,50 @@ from flask_httpauth import HTTPBasicAuth
 
 from operator import itemgetter
 
-from langchain.memory import ConversationBufferMemory
-from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain.memory import ConversationSummaryBufferMemory
+from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableLambda, RunnablePassthrough
-from langchain_openai import ChatOpenAI
+from langchain.prompts import PromptTemplate
+from langchain_openai import ChatOpenAI, OpenAI
 from BaichuanChatModel import BaichuanChatModel
 from funasr import AutoModel
 
 app = Flask(__name__)
 
+SUMMARIZER_TEMPLATE = """
+请将以下内容逐步概括所提供的对话内容，并将新的概括添加到之前的概括中，形成新的概括。
+
+EXAMPLE
+Current summary:
+Human询问AI对人工智能的看法。AI认为人工智能是一种积极的力量。
+
+New lines of conversation:
+Human：为什么你认为人工智能是一种积极的力量？
+AI：因为人工智能将帮助人类发挥他们的潜能。
+
+New summary:
+Human询问AI对人工智能的看法。AI认为人工智能是一种积极的力量，因为它将帮助人类发挥他们的潜能。
+END OF EXAMPLE
+
+Current summary:
+{summary}
+
+New lines of conversation:
+{new_lines}
+
+New summary:"""
+
+SUMMARY_PROMPT = PromptTemplate(
+    input_variables=["summary", "new_lines"], template=SUMMARIZER_TEMPLATE
+)
+
 
 class Conversation:
-    model = BaichuanChatModel()
+    chat_model = BaichuanChatModel()
 
     # model = ChatOpenAI(streaming=True, max_tokens=2048)
 
-    # paraformer-zh is a multi-functional asr model
-    # use vad, punc, spk or not as you need
+
     ASR_model = AutoModel(model="Chat/paraformer-zh", model_revision="v2.0.4",
                           vad_model="fsmn-vad", vad_model_revision="v2.0.4",
                           punc_model="ct-punc-c", punc_model_revision="v2.0.4",
@@ -37,7 +64,8 @@ class Conversation:
 
     def __init__(self, template):
 
-        self.memory = ConversationBufferMemory(return_messages=True)
+        self.memory = ConversationSummaryBufferMemory(llm=OpenAI(), prompt=SUMMARY_PROMPT, max_token_limit=2048,
+                                                      return_messages=True)
 
         self.prompt = ChatPromptTemplate.from_messages(template)
 
@@ -46,7 +74,7 @@ class Conversation:
                     history=RunnableLambda(self.memory.load_memory_variables) | itemgetter("history")
                 )
                 | self.prompt
-                | Conversation.model
+                | Conversation.chat_model
         )
 
         self.data = {'cha_name': '阿梓', 'character_emotion': 'default',
@@ -72,6 +100,7 @@ class Conversation:
             yield self.history
 
     def baichuan_bot_stream(self, history):
+        print(self.memory.load_memory_variables({}))
         ret = self.chain.stream({"input": history[-1][0]})
         self.history[-1][1] = ""
         for token in ret:
