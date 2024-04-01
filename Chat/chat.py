@@ -17,7 +17,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableLambda, RunnablePassthrough
 from langchain.prompts import PromptTemplate
 from langchain_openai import ChatOpenAI, OpenAI
-from BaichuanChatModel import BaichuanChatModel
+# from BaichuanChatModel import BaichuanChatModel
 from funasr import AutoModel
 
 app = Flask(__name__)
@@ -51,9 +51,9 @@ SUMMARY_PROMPT = PromptTemplate(
 
 
 class Conversation:
-    chat_model = BaichuanChatModel()
+    # chat_model = BaichuanChatModel()
 
-    # model = ChatOpenAI(streaming=True, max_tokens=2048)
+    chat_model = ChatOpenAI(streaming=True, max_tokens=2048)
 
 
     ASR_model = AutoModel(model="Chat/paraformer-zh", model_revision="v2.0.4",
@@ -77,7 +77,7 @@ class Conversation:
                 | Conversation.chat_model
         )
 
-        self.data = {'cha_name': '阿梓', 'character_emotion': 'default',
+        self.data = {'cha_name': '胡桃(测试)', 'character_emotion': 'default',
                      'text': 'response_text',
                      'text_language': '多语种混合', 'batch_size': 10, 'speed': 1, 'top_k': 6, 'top_p': 0.8,
                      'temperature': 0.8,

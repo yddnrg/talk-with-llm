@@ -2,7 +2,7 @@
     "models_path": "trained",
     "tts_port": 5000,
     "half_precision": "false",
-    "device": "cpu",
+    "device": "auto",
     "batch_size": 15,
     "is_share": "false",
     "user": {

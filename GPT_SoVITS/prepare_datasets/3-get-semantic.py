@@ -49,7 +49,7 @@ if os.path.exists(semantic_path) == False:
         hps.data.filter_length // 2 + 1,
         hps.train.segment_size // hps.data.hop_length,
         n_speakers=hps.data.n_speakers,
-        **hps.chat_model
+        **hps.model
     )
     if is_half == True:
         vq_model = vq_model.half().to(device)

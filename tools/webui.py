@@ -96,10 +96,10 @@ def uvr(model_name, inp_root, save_root_vocal, paths, save_root_ins, agg, format
     finally:
         try:
             if model_name == "onnx_dereverb_By_FoxJoy":
-                del pre_fun.pred.chat_model
+                del pre_fun.pred.model
                 del pre_fun.pred.model_
             else:
-                del pre_fun.chat_model
+                del pre_fun.model
                 del pre_fun
         except:
             traceback.print_exc()

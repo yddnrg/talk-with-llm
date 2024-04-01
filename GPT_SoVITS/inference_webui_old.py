@@ -342,7 +342,7 @@ def get_tts_wav(ref_wav_path, prompt_text, prompt_language, text, text_language,
             wav16k = wav16k.to(device)
             zero_wav_torch = zero_wav_torch.to(device)
         wav16k = torch.cat([wav16k, zero_wav_torch])
-        ssl_content = ssl_model.chat_model(wav16k.unsqueeze(0))[
+        ssl_content = ssl_model.model(wav16k.unsqueeze(0))[
             "last_hidden_state"
         ].transpose(
             1, 2
