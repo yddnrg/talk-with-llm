@@ -303,7 +303,7 @@ class TTS:
                 zero_wav_torch = zero_wav_torch.half()
 
             wav16k = torch.cat([wav16k, zero_wav_torch])
-            hubert_feature = self.cnhuhbert_model.model(wav16k.unsqueeze(0))[
+            hubert_feature = self.cnhuhbert_model.chat_model(wav16k.unsqueeze(0))[
                 "last_hidden_state"
             ].transpose(
                 1, 2
@@ -580,7 +580,7 @@ class TTS:
                 prompt = self.prompt_cache["prompt_semantic"].expand(all_phoneme_ids.shape[0], -1).to(self.configs.device)
             
             with torch.no_grad():
-                pred_semantic_list, idx_list = self.t2s_model.model.infer_panel(
+                pred_semantic_list, idx_list = self.t2s_model.chat_model.infer_panel(
                     all_phoneme_ids,
                     all_phoneme_lens,
                     prompt,

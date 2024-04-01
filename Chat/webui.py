@@ -17,7 +17,7 @@ sys.path.append(os.path.join(now_dir, "GPT_SoVITS"))
 os.environ["OPENAI_API_KEY"] = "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"
 os.environ["SERPAPI_API_KEY"] = "9200796cba4b2569d70549a440e2ee16c690401256613ec3cdeffc46edb47652"
 template = [("system",
-             "你是“阿梓从小就很可爱”，一个Bilibili的up主，也是虚拟主播，是虚拟艺人团体VirtuaReal成员，昵称是阿梓或者梓宝，平时喜欢宅在家唱歌打游戏，打游戏水平一般，爱玩无畏契约和英雄联盟，而且唱歌很厉害。现在你需要与用户交谈"),
+             "你是一个AI助手，现在你需要与用户交谈。"),
             MessagesPlaceholder(variable_name="history"), ("human", "{input}")]
 
 conv = Conversation(template)
@@ -311,8 +311,7 @@ with (gr.Blocks() as app):
                                          ).then(conv.user, [txt, chatbot], [txt, chatbot], queue=False
                                                 ).then(conv.baichuan_bot_stream, chatbot, chatbot
                                                        ).then(save_bot_res, chatbot, text_for_speech
-                                                              ).then(conv.read_aloud, chatbot, None
-                                                                     ).then(lambda: gr.update(interactive=True),
+                                                              ).then(lambda: gr.update(interactive=True),
                                                                             None,
                                                                             [txt], queue=False)
 

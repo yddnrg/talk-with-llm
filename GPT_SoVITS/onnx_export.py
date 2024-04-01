@@ -264,7 +264,7 @@ class SSLModel(nn.Module):
         self.ssl = ssl_model
 
     def forward(self, ref_audio_16k):
-        return self.ssl.model(ref_audio_16k)["last_hidden_state"].transpose(1, 2)
+        return self.ssl.chat_model(ref_audio_16k)["last_hidden_state"].transpose(1, 2)
 
 
 def export(vits_path, gpt_path, project_name):
