@@ -19,6 +19,11 @@ from langchain.prompts import PromptTemplate
 from langchain_openai import ChatOpenAI, OpenAI
 # from BaichuanChatModel import BaichuanChatModel
 from funasr import AutoModel
+from langchain_community.document_loaders import UnstructuredMarkdownLoader
+from langchain_openai import OpenAIEmbeddings
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_community.vectorstores import Chroma
+from langchain.retrievers import EnsembleRetriever
 
 app = Flask(__name__)
 
@@ -55,7 +60,6 @@ class Conversation:
 
     chat_model = ChatOpenAI(streaming=True, max_tokens=2048)
 
-
     ASR_model = AutoModel(model="Chat/paraformer-zh", model_revision="v2.0.4",
                           vad_model="fsmn-vad", vad_model_revision="v2.0.4",
                           punc_model="ct-punc-c", punc_model_revision="v2.0.4",
@@ -71,9 +75,11 @@ class Conversation:
 
         self.chain = (
                 RunnablePassthrough.assign(
-                    history=RunnableLambda(self.memory.load_memory_variables) | itemgetter("history")
+                    history=RunnableLambda(self.memory.load_memory_variables) | itemgetter("history"),
+                    retrieve_results=itemgetter("input") | RunnableLambda(self.retrieve)
                 )
                 | self.prompt
+                | RunnableLambda(self.print_res)
                 | Conversation.chat_model
         )
 
@@ -83,25 +89,61 @@ class Conversation:
                      'temperature': 0.8,
                      'stream': 'False', 'save_temp': 'True'}
         self.history = []
+        self.retrieve_list = []
+        self.retriever = None
+        self.just_upload = False
+
+    def retrieve(self, question):
+        if self.retriever and not self.just_upload:
+            docs = self.retriever.invoke(question)
+            res = ""
+            for doc in docs:
+                res += doc.page_content + "\n"
+            return "。你可以选择性地参考以下内容，根据你的判断也可以不参考："+res
+        else:
+            self.just_upload = False
+            return ""
+
+    def print_res(self, prompt):
+        print(prompt)
+        return prompt
 
     def user(self, user_message, history):
         self.history = history + [[user_message, None]]
         return "", self.history
 
     def file(self, file, history):
-        self.history = history + [[file.name, None]]
+        self.just_upload = True
+        loader = UnstructuredMarkdownLoader(file)
+        docs = loader.load()
+        text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+        splits = text_splitter.split_documents(docs)
+        vectorstore = Chroma.from_documents(documents=splits, embedding=OpenAIEmbeddings())
+        # Retrieve and generate using the relevant snippets of the blog.
+        self.retrieve_list.append(vectorstore.as_retriever())
+        self.retriever = EnsembleRetriever(
+            retrievers=self.retrieve_list, weights=[1 / len(self.retrieve_list) for _ in self.retrieve_list]
+        )
+        self.history = history + [[f"上传了文件{file}", None]]
         return self.history
 
     def bot_stream(self, history):
-        ret = self.chain.stream({"input": history[-1][0]})
+        if self.just_upload:
+            ret = self.chain.stream({"input": history[-1][0] + ",请你回复“已收到文件，你有什么想问的问题吗”"})
+        else:
+            ret = self.chain.stream({"input": history[-1][0]})
+
         self.history[-1][1] = ""
         for token in ret:
             self.history[-1][1] += token.content
             yield self.history
 
     def baichuan_bot_stream(self, history):
-        print(self.memory.load_memory_variables({}))
-        ret = self.chain.stream({"input": history[-1][0]})
+        if self.just_upload:
+            ret = self.chain.stream({"input": history[-1][0] + ",请你回复“已收到文件，你有什么想问的问题吗”"})
+        else:
+            ret = self.chain.stream({"input": history[-1][0]})
+
         self.history[-1][1] = ""
         for token in ret:
             new_content = token.content[len(self.history[-1][1]):]
@@ -109,7 +151,11 @@ class Conversation:
             yield self.history
 
     def bot(self, history):
-        ret = self.chain.invoke({"input": history[-1][0]})
+        if self.just_upload:
+            ret = self.chain.stream({"input": history[-1][0] + ",请你回复“已收到文件，你有什么想问的问题吗”"})
+        else:
+            ret = self.chain.stream({"input": history[-1][0]})
+
         self.history[-1][1] = ret
         return ret
 

@@ -18,7 +18,7 @@ os.environ["OPENAI_API_KEY"] = "sk-OEKHr7x11F6xxtTvyFAyT3BlbkFJxpq1muklbAkDYZuvY
 os.environ["SERPAPI_API_KEY"] = "9200796cba4b2569d70549a440e2ee16c690401256613ec3cdeffc46edb47652"
 template = [("system",
              "你是一个AI助手，现在你需要与用户交谈。"),
-            MessagesPlaceholder(variable_name="history"), ("human", "{input}")]
+            MessagesPlaceholder(variable_name="history"), ("human", "{input}{retrieve_results}")]
 
 conv = Conversation(template)
 
@@ -305,14 +305,13 @@ with (gr.Blocks() as app):
                             placeholder="Enter text and press enter, or upload an image",
                             container=False,
                         )
-                        btn = gr.UploadButton("📁", file_types=["image", "video", "audio"])
+                        btn = gr.UploadButton("📁", file_types=["file"])
 
                     txt_msg = txt.submit(lambda: gr.update(interactive=False), None, [txt], queue=False
                                          ).then(conv.user, [txt, chatbot], [txt, chatbot], queue=False
                                                 ).then(conv.bot_stream, chatbot, chatbot
                                                        ).then(save_bot_res, chatbot, text_for_speech
-                                                              ).then(conv.read_aloud, chatbot, None
-                                                                     ).then(lambda: gr.update(interactive=True), None,
+                                                              ).then(lambda: gr.update(interactive=True), None,
                                                                             [txt], queue=False)
 
                     file_msg = btn.upload(conv.file, [btn, chatbot], [chatbot], queue=False).then(

@@ -43,3 +43,8 @@ modelscope
 funasr
 pypdf
 unstructured
+langchain_experimental
+langchain-text-splitters
+langchainhub
+chromadb
+bs4
