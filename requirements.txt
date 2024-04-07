@@ -48,3 +48,4 @@ langchain-text-splitters
 langchainhub
 chromadb
 bs4
+redis

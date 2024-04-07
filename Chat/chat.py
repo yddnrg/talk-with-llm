@@ -24,6 +24,8 @@ from langchain_openai import OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import Chroma
 from langchain.retrievers import EnsembleRetriever
+from langchain_community.chat_message_histories import RedisChatMessageHistory
+from langchain_core.runnables.history import RunnableWithMessageHistory
 
 app = Flask(__name__)
 
@@ -66,10 +68,17 @@ class Conversation:
                           # spk_model="cam++", spk_model_revision="v2.0.2",
                           )
 
-    def __init__(self, template):
+    def __init__(self, template, session_id):
 
-        self.memory = ConversationSummaryBufferMemory(llm=OpenAI(), prompt=SUMMARY_PROMPT, max_token_limit=2048,
-                                                      return_messages=True)
+        self.memory = ConversationSummaryBufferMemory(
+            # chat_memory=RedisChatMessageHistory(session_id, url="redis://localhost:6379"),
+            llm=OpenAI(),
+            prompt=SUMMARY_PROMPT,
+            max_token_limit=200,
+            return_messages=True
+        )
+
+        self.memory.prune()
 
         self.prompt = ChatPromptTemplate.from_messages(template)
 
@@ -93,13 +102,17 @@ class Conversation:
         self.retriever = None
         self.just_upload = False
 
+    def get_message_history(self, session_id: str) -> RedisChatMessageHistory:
+        redis_memory = RedisChatMessageHistory(session_id, url="redis://localhost:6379")
+        return redis_memory
+
     def retrieve(self, question):
         if self.retriever and not self.just_upload:
             docs = self.retriever.invoke(question)
             res = ""
             for doc in docs:
                 res += doc.page_content + "\n"
-            return "。你可以选择性地参考以下内容，根据你的判断也可以不参考："+res
+            return "。你可以选择性地参考以下内容，根据你的判断也可以不参考：" + res
         else:
             self.just_upload = False
             return ""
@@ -120,7 +133,9 @@ class Conversation:
         splits = text_splitter.split_documents(docs)
         vectorstore = Chroma.from_documents(documents=splits, embedding=OpenAIEmbeddings())
         # Retrieve and generate using the relevant snippets of the blog.
-        self.retrieve_list.append(vectorstore.as_retriever())
+        self.retrieve_list.append(
+            vectorstore.as_retriever(search_type="similarity_score_threshold", search_kwargs={"score_threshold": 0.5})
+        )
         self.retriever = EnsembleRetriever(
             retrievers=self.retrieve_list, weights=[1 / len(self.retrieve_list) for _ in self.retrieve_list]
         )
@@ -128,11 +143,20 @@ class Conversation:
         return self.history
 
     def bot_stream(self, history):
+        # if self.just_upload:
+        #     ret = self.chain_with_redis.stream(
+        #         {"input": history[-1][0] + ",请你回复“已收到文件，你有什么想问的问题吗”"},
+        #         config={"configurable": {"session_id": "foobar"}},
+        #     )
+        # else:
+        #     ret = self.chain_with_redis.stream(
+        #         {"input": history[-1][0], "retrieve_results": ""},
+        #         config={"configurable": {"session_id": "foobar"}},
+        #     )
         if self.just_upload:
             ret = self.chain.stream({"input": history[-1][0] + ",请你回复“已收到文件，你有什么想问的问题吗”"})
         else:
-            ret = self.chain.stream({"input": history[-1][0]})
-
+            ret = self.chain.stream({"input": history[-1][0], "retrieve_results": ""})
         self.history[-1][1] = ""
         for token in ret:
             self.history[-1][1] += token.content

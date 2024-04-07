@@ -20,7 +20,7 @@ template = [("system",
              "你是一个AI助手，现在你需要与用户交谈。"),
             MessagesPlaceholder(variable_name="history"), ("human", "{input}{retrieve_results}")]
 
-conv = Conversation(template)
+conv = Conversation(template, "foobar")
 
 tts_port = 5000
 # 取得模型文件夹路径
@@ -312,7 +312,7 @@ with (gr.Blocks() as app):
                                                 ).then(conv.bot_stream, chatbot, chatbot
                                                        ).then(save_bot_res, chatbot, text_for_speech
                                                               ).then(lambda: gr.update(interactive=True), None,
-                                                                            [txt], queue=False)
+                                                                     [txt], queue=False)
 
                     file_msg = btn.upload(conv.file, [btn, chatbot], [chatbot], queue=False).then(
                         conv.bot_stream, chatbot, chatbot
