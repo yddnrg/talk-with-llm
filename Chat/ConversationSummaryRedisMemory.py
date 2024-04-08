@@ -15,7 +15,7 @@ class ConversationSummaryRedisMemory(ConversationSummaryBufferMemory):
 
     @property
     def buffer(self) -> List[BaseMessage]:
-        return self.chat_memory.messages[self.buffer_begin:-1]
+        return self.chat_memory.messages[self.buffer_begin:]
 
     def prune(self) -> None:
         """Prune buffer if it exceeds max token limit"""

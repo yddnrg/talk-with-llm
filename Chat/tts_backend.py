@@ -1,6 +1,3 @@
-backend_version = "2.1.4 240312"
-print(f"Backend version: {backend_version}")
-
 import soundfile as sf
 from flask import Flask, request, Response, jsonify, stream_with_context, send_file
 from flask_httpauth import HTTPBasicAuth
@@ -9,6 +6,9 @@ import urllib.parse, sys
 import tempfile
 import hashlib, json
 import os, sys
+from Chat.chat import Conversation
+from langchain_core.prompts import MessagesPlaceholder
+
 now_dir = os.getcwd()
 sys.path.append(now_dir)
 sys.path.append(os.path.join(now_dir, "GPT_SoVITS"))
@@ -43,13 +43,16 @@ auth = HTTPBasicAuth()
 config_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
 enable_auth = False
 USERS = {}
+template = [("system",
+             "你是一个AI助手，现在你需要与用户交谈。"),
+            MessagesPlaceholder(variable_name="history"), ("human", "{input}{retrieve_results}")]
+conv = Conversation(template, "foobar")
 
 if os.path.exists(config_path):
     with open(config_path, 'r', encoding='utf-8') as f:
         _config = json.load(f)
         tts_port = _config.get("tts_port", 5000)
         default_batch_size = _config.get("batch_size", 1)
-
 
 
 @app.route('/character_list', methods=['GET'])
@@ -128,6 +131,30 @@ def tts():
     else:
         gen = get_wav_from_text_api(**params)
         return Response(stream_with_context(gen), mimetype='audio/wav')
+
+
+@app.route('/chat', methods=['POST'])
+def chat():
+    global character_name
+    global models_path
+
+    # 尝试从JSON中获取数据，如果不是JSON，则从查询参数中获取
+    if request.is_json:
+        data = request.json
+    else:
+        data = request.args
+
+    user_text = urllib.parse.unquote(data.get('user_text', ''))
+    history = data.get('history', [])
+
+    for pair in history:
+        pair[0] = urllib.parse.unquote(pair[0])
+        pair[1] = urllib.parse.unquote(pair[1])
+
+    history[-1][1] = ""
+
+    conv.user(user_text, history)
+    return stream_with_context(conv.bot_stream(history))
 
 
 if __name__ == '__main__':

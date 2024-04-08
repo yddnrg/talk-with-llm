@@ -69,13 +69,24 @@ class Conversation:
 
     def __init__(self, template, session_id):
 
+        self.redis_memory = RedisChatMessageHistory(session_id, url="redis://localhost:6379")
+
         self.memory = ConversationSummaryRedisMemory(
-            chat_memory=RedisChatMessageHistory(session_id, url="redis://localhost:6379"),
+            chat_memory=self.redis_memory,
             llm=OpenAI(),
             prompt=SUMMARY_PROMPT,
             max_token_limit=200,
             return_messages=True
         )
+
+        self.history = []
+
+        if self.redis_memory.messages:
+            for i, message in enumerate(self.redis_memory.messages):
+                if i % 2 == 0:
+                    self.history = self.history + [[message.content, None]]
+                else:
+                    self.history[-1][1] = message.content
 
         self.memory.prune()
 
@@ -96,7 +107,6 @@ class Conversation:
                      'text_language': '多语种混合', 'batch_size': 10, 'speed': 1, 'top_k': 6, 'top_p': 0.8,
                      'temperature': 0.8,
                      'stream': 'False', 'save_temp': 'True'}
-        self.history = []
         self.retrieve_list = []
         self.retriever = None
         self.just_upload = False
@@ -142,16 +152,6 @@ class Conversation:
         return self.history
 
     def bot_stream(self, history):
-        # if self.just_upload:
-        #     ret = self.chain_with_redis.stream(
-        #         {"input": history[-1][0] + ",请你回复“已收到文件，你有什么想问的问题吗”"},
-        #         config={"configurable": {"session_id": "foobar"}},
-        #     )
-        # else:
-        #     ret = self.chain_with_redis.stream(
-        #         {"input": history[-1][0], "retrieve_results": ""},
-        #         config={"configurable": {"session_id": "foobar"}},
-        #     )
         if self.just_upload:
             ret = self.chain.stream({"input": history[-1][0] + ",请你回复“已收到文件，你有什么想问的问题吗”"})
         else:

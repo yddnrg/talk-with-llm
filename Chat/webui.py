@@ -20,15 +20,15 @@ template = [("system",
              "你是一个AI助手，现在你需要与用户交谈。"),
             MessagesPlaceholder(variable_name="history"), ("human", "{input}{retrieve_results}")]
 
-conv = Conversation(template, "foobar")
+conv = Conversation(template, "foo")
 
-tts_port = 5000
+port = 5000
 # 取得模型文件夹路径
 config_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
 if os.path.exists(config_path):
     with open(config_path, "r", encoding="utf-8") as f:
         _config = json.load(f)
-        tts_port = _config.get("tts_port", 5000)
+        port = _config.get("tts_port", 5000)
         default_batch_size = _config.get("batch_size", 10)
         is_share = _config.get("is_share", "false").lower() == "true"
         enable_auth = _config.get("enable_auth", "false").lower() == "true"
@@ -40,11 +40,12 @@ if os.path.exists(config_path):
             default_username = "admin"
             default_password = "admin123"
 
-default_request_url = f"http://127.0.0.1:{tts_port}"
-default_character_info_url = f"{default_request_url}/character_list"
-default_endpoint = f"{default_request_url}/tts"
+default_request_url = f"http://127.0.0.1:{port}"
+character_info_endpoint = f"{default_request_url}/character_list"
+tts_endpoint = f"{default_request_url}/tts"
+chat_endpoint = f"{default_request_url}/chat"
 default_change = f"{default_request_url}/change"
-default_endpoint_data = """{
+default_read_data = """{
     "method": "POST",
     "body": {
         "cha_name": "${chaName}",
@@ -60,6 +61,12 @@ default_endpoint_data = """{
         "save_temp": "False"
     }
 }"""
+default_chat_data = """{
+    "method": "POST",
+    "body": {
+        "history":${history}
+    }
+}"""
 
 global p, streamAudio
 p = pyaudio.PyAudio()
@@ -73,7 +80,7 @@ def load_character_emotions(character_name, characters_and_emotions):
     return gr.Dropdown(emotion_options, value="default")
 
 
-def send_request(
+def read_aloud(
         endpoint_data,
         text,
         cha_name,
@@ -108,9 +115,9 @@ def send_request(
     request_data = json.loads(filled_json_str)
     body = request_data["body"]
     if stream.lower() == "false":
-        print(f"发送请求到{default_endpoint}")
+        print(f"发送请求到{tts_endpoint}")
         # 发送POST请求
-        response = requests.post(default_endpoint, json=body)
+        response = requests.post(tts_endpoint, json=body)
         # 检查请求是否成功
         if response.status_code == 200:
             # 生成保存路径
@@ -133,7 +140,7 @@ def send_request(
             return gr.Audio(None, type="filepath")
     else:
         # 发送POST请求
-        response = requests.post(default_endpoint, json=body, stream=True)
+        response = requests.post(tts_endpoint, json=body, stream=True)
         # 检查请求是否成功
 
         global p, streamAudio
@@ -143,7 +150,7 @@ def send_request(
                              rate=32000,
                              output=True)
 
-        response = requests.post(default_endpoint, json=body, stream=True)
+        response = requests.post(tts_endpoint, json=body, stream=True)
         if response.status_code == 200:
             save_path = (
                 f"tmp_audio/{cha_name}{datetime.now().strftime('%Y%m%d%H%M%S%f')}.wav"
@@ -175,6 +182,51 @@ def send_request(
         else:
             gr.Warning(f"请求失败，状态码：{response.status_code}, 返回内容：{response.content}")
             return gr.Audio(None, type="filepath")
+
+
+def get_bot_message(
+        endpoint_data,
+        history
+):
+    history[-1][1] = "tmp"
+    for pair in history:
+        pair[0] = requests.utils.quote(pair[0])
+        pair[1] = requests.utils.quote(pair[1])
+
+    # 使用Template填充变量
+    params = {
+        "history": history
+    }
+
+    endpoint_data_template = Template(endpoint_data)
+    filled_json_str = endpoint_data_template.substitute(**params)
+    filled_json_str = filled_json_str.replace("'", "\"")
+    # 解析填充后的JSON字符串
+    request_data = json.loads(filled_json_str)
+    body = request_data["body"]
+    print(f"发送请求到{chat_endpoint}")
+    # 发送POST请求
+    response = requests.post(chat_endpoint, json=body)
+    # 检查请求是否成功
+    if response.status_code == 200:
+        # 生成保存路径
+        save_path = (
+            f"tmp_audio/{cha_name}{datetime.now().strftime('%Y%m%d%H%M%S%f')}.wav"
+        )
+
+        # 检查保存路径是否存在
+        if not os.path.exists("tmp_audio"):
+            os.makedirs("tmp_audio")
+
+        # 保存音频文件到本地
+        with open(save_path, "wb") as f:
+            f.write(response.content)
+
+        # 返回给gradio
+        return gr.Audio(save_path, type="filepath")
+    else:
+        gr.Warning(f"请求失败，状态码：{response.status_code}, 返回内容：{response.content}")
+        return gr.Audio(None, type="filepath")
 
 
 def change_character_params(
@@ -274,11 +326,16 @@ def change_batch_size(batch_size):
 with (gr.Blocks() as app):
     with gr.Row():
         with gr.Column(scale=2):
-            text_for_speech = gr.State()
+            text_for_speech = gr.State("你好")
 
 
             def print_like_dislike(x: gr.LikeData):
                 print(x.index, x.value, x.liked)
+
+
+            def user_chat(user_message, history):
+                history = history + [[user_message, None]]
+                return "", history
 
 
             def save_bot_res(history):
@@ -287,7 +344,7 @@ with (gr.Blocks() as app):
 
 
             chatbot = gr.Chatbot(
-                [],
+                conv.history,
                 elem_id="chatbot",
                 bubble_full_width=False,
                 avatar_images=(None, (os.path.join(os.path.dirname(__file__), "avatar.jpg"))),
@@ -307,37 +364,15 @@ with (gr.Blocks() as app):
                         )
                         btn = gr.UploadButton("📁", file_types=["file"])
 
-                    txt_msg = txt.submit(lambda: gr.update(interactive=False), None, [txt], queue=False
-                                         ).then(conv.user, [txt, chatbot], [txt, chatbot], queue=False
-                                                ).then(conv.bot_stream, chatbot, chatbot
-                                                       ).then(save_bot_res, chatbot, text_for_speech
-                                                              ).then(lambda: gr.update(interactive=True), None,
-                                                                     [txt], queue=False)
-
-                    file_msg = btn.upload(conv.file, [btn, chatbot], [chatbot], queue=False).then(
-                        conv.bot_stream, chatbot, chatbot
-                    )
-
                     chatbot.like(print_like_dislike, None, None)
 
                     clear = gr.Button("清除")
-
-                    clear.click(lambda: None, None, chatbot, queue=False)
 
                 with tab_audio:
                     audio = gr.Audio(sources=["microphone"], type="filepath")
                     with gr.Row():
                         audio_submit = gr.Button("Submit")
                         audio_clear = gr.Button("Clear Audio")
-                    audio_submit.click(lambda: gr.update(interactive=False), None, [audio_submit]
-                                       ).then(conv.listen, [audio, chatbot], [chatbot]
-                                              ).then(conv.baichuan_bot_stream, chatbot, chatbot
-                                                     ).then(save_bot_res, chatbot, text_for_speech
-                                                            ).then(conv.read_aloud, chatbot, audio
-                                                                   ).then(lambda: None, None, audio, queue=False
-                                                                          ).then(lambda: gr.update(interactive=True),
-                                                                                 None, [audio_submit])
-                    audio_clear.click(lambda: None, None, audio, queue=False)
 
                 tab_text.select(lambda: gr.update(visible=True), None, [chatbot], queue=False)
                 tab_audio.select(lambda: gr.update(visible=False), None, [chatbot], queue=False)
@@ -348,7 +383,7 @@ with (gr.Blocks() as app):
                     text_language = gr.Dropdown(["多语种混合", "中文", "英文", "日文", "中英混合", "日英混合"],
                                                 value="多语种混合", label="文本语言")
                     cha_name, character_emotion, characters_and_emotions_ = change_character_list(
-                        default_character_info_url)
+                        character_info_endpoint)
                     characters_and_emotions = gr.State(characters_and_emotions_)
                 with gr.Column(scale=1):
                     speed_factor = gr.Slider(minimum=0.25, maximum=4, value=1, label="语速", step=0.05)
@@ -371,68 +406,90 @@ with (gr.Blocks() as app):
                     with gr.Row():
                         audioStreamRecieve = gr.Audio(None, label="音频输出", interactive=False)
 
-            change_character_btn.click(lambda: gr.update(interactive=False), None, [change_character_btn]).then(
-                change_character_params,
-                inputs=[
-                    gr.State(default_endpoint_data),
-                    text_for_speech,
-                    cha_name,
-                    text_language,
-                    batch_size,
-                    speed_factor,
-                    top_k,
-                    top_p,
-                    temperature,
-                    character_emotion,
-                    gr.State("False"),
-                ],
-                outputs=None,
-            ).then(lambda: gr.update(interactive=True), None, [change_character_btn])
+        txt_msg = txt.submit(lambda: gr.update(interactive=False), None, [txt], queue=False
+                             ).then(user_chat, [txt, chatbot], [txt, chatbot], queue=False
+                                    ).then(get_bot_message, [gr.State(default_chat_data), chatbot], chatbot
+                                           ).then(save_bot_res, chatbot, text_for_speech
+                                                  ).then(lambda: gr.update(interactive=True), None,
+                                                         [txt], queue=False)
 
-            sendRequest.click(lambda: gr.update(interactive=False), None, [sendRequest]).then(
-                send_request,
-                inputs=[
-                    gr.State(default_endpoint_data),
-                    text_for_speech,
-                    cha_name,
-                    text_language,
-                    batch_size,
-                    speed_factor,
-                    top_k,
-                    top_p,
-                    temperature,
-                    character_emotion,
-                    gr.State("False"),
-                ],
-                outputs=[audioRecieve],
-            ).then(lambda: gr.update(interactive=True), None, [sendRequest])
+        file_msg = btn.upload(conv.file, [btn, chatbot], [chatbot], queue=False).then(
+            conv.bot_stream, chatbot, chatbot
+        )
+        clear.click(lambda: None, None, chatbot, queue=False)
 
-            sendStreamRequest.click(
-                lambda: gr.update(interactive=False), None, [sendStreamRequest]
-            ).then(
-                send_request,
-                inputs=[
-                    gr.State(default_endpoint_data),
-                    text_for_speech,
-                    cha_name,
-                    text_language,
-                    batch_size,
-                    speed_factor,
-                    top_k,
-                    top_p,
-                    temperature,
-                    character_emotion,
-                    gr.State("True"),
-                ],
-                outputs=[audioStreamRecieve],
-            ).then(
-                lambda: gr.update(interactive=True), None, [sendStreamRequest]
-            )
-            stopStreamButton.click(stopAudioPlay, inputs=[])
-            cha_name.change(
-                load_character_emotions,
-                inputs=[cha_name, characters_and_emotions],
-                outputs=[character_emotion],
-            )
+        audio_submit.click(lambda: gr.update(interactive=False), None, [audio_submit]
+                           ).then(conv.listen, [audio, chatbot], [chatbot]
+                                  ).then(conv.baichuan_bot_stream, chatbot, chatbot
+                                         ).then(save_bot_res, chatbot, text_for_speech
+                                                ).then(conv.read_aloud, chatbot, audio
+                                                       ).then(lambda: None, None, audio, queue=False
+                                                              ).then(lambda: gr.update(interactive=True),
+                                                                     None, [audio_submit])
+        audio_clear.click(lambda: None, None, audio, queue=False)
+
+        change_character_btn.click(lambda: gr.update(interactive=False), None, [change_character_btn]).then(
+            change_character_params,
+            inputs=[
+                gr.State(default_read_data),
+                text_for_speech,
+                cha_name,
+                text_language,
+                batch_size,
+                speed_factor,
+                top_k,
+                top_p,
+                temperature,
+                character_emotion,
+                gr.State("False"),
+            ],
+            outputs=None,
+        ).then(lambda: gr.update(interactive=True), None, [change_character_btn])
+
+        sendRequest.click(lambda: gr.update(interactive=False), None, [sendRequest]).then(
+            read_aloud,
+            inputs=[
+                gr.State(default_read_data),
+                text_for_speech,
+                cha_name,
+                text_language,
+                batch_size,
+                speed_factor,
+                top_k,
+                top_p,
+                temperature,
+                character_emotion,
+                gr.State("False"),
+            ],
+            outputs=[audioRecieve],
+        ).then(lambda: gr.update(interactive=True), None, [sendRequest])
+
+        sendStreamRequest.click(
+            lambda: gr.update(interactive=False), None, [sendStreamRequest]
+        ).then(
+            read_aloud,
+            inputs=[
+                gr.State(default_read_data),
+                text_for_speech,
+                cha_name,
+                text_language,
+                batch_size,
+                speed_factor,
+                top_k,
+                top_p,
+                temperature,
+                character_emotion,
+                gr.State("True"),
+            ],
+            outputs=[audioStreamRecieve],
+        ).then(
+            lambda: gr.update(interactive=True), None, [sendStreamRequest]
+        )
+        stopStreamButton.click(stopAudioPlay, inputs=[])
+        cha_name.change(
+            load_character_emotions,
+            inputs=[cha_name, characters_and_emotions],
+            outputs=[character_emotion],
+        )
 
 app.queue().launch(server_port=9867, show_error=True, share=is_share)
