@@ -12,7 +12,6 @@ from flask_httpauth import HTTPBasicAuth
 
 from operator import itemgetter
 
-from langchain.memory import ConversationSummaryBufferMemory
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableLambda, RunnablePassthrough
 from langchain.prompts import PromptTemplate
@@ -25,7 +24,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import Chroma
 from langchain.retrievers import EnsembleRetriever
 from langchain_community.chat_message_histories import RedisChatMessageHistory
-from langchain_core.runnables.history import RunnableWithMessageHistory
+from ConversationSummaryRedisMemory import ConversationSummaryRedisMemory
 
 app = Flask(__name__)
 
@@ -70,8 +69,8 @@ class Conversation:
 
     def __init__(self, template, session_id):
 
-        self.memory = ConversationSummaryBufferMemory(
-            # chat_memory=RedisChatMessageHistory(session_id, url="redis://localhost:6379"),
+        self.memory = ConversationSummaryRedisMemory(
+            chat_memory=RedisChatMessageHistory(session_id, url="redis://localhost:6379"),
             llm=OpenAI(),
             prompt=SUMMARY_PROMPT,
             max_token_limit=200,
