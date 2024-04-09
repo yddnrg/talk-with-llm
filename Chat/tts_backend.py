@@ -153,8 +153,8 @@ def chat():
 
     history[-1][1] = ""
 
-    conv.user(user_text, history)
-    return stream_with_context(conv.bot_stream(history))
+    conv.history = history
+    return conv.bot_stream(history)
 
 
 if __name__ == '__main__':

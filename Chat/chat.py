@@ -159,7 +159,7 @@ class Conversation:
         self.history[-1][1] = ""
         for token in ret:
             self.history[-1][1] += token.content
-            yield self.history
+            yield self.history[-1][1]
 
     def baichuan_bot_stream(self, history):
         if self.just_upload:

@@ -206,9 +206,14 @@ def get_bot_message(
     body = request_data["body"]
     print(f"发送请求到{chat_endpoint}")
     # 发送POST请求
-    response = requests.post(chat_endpoint, json=body)
+    response = requests.post(chat_endpoint, json=body, stream=True)
     # 检查请求是否成功
     if response.status_code == 200:
+
+        for line in response.iter_content():
+            if line:
+                print(line.decode())
+                print()
         # 生成保存路径
         save_path = (
             f"tmp_audio/{cha_name}{datetime.now().strftime('%Y%m%d%H%M%S%f')}.wav"

@@ -43,6 +43,8 @@ modelscope
 funasr
 pypdf
 unstructured
+ipykernel
+jupyter
 langchain_experimental
 langchain-text-splitters
 langchainhub
