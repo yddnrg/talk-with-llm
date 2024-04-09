@@ -69,6 +69,8 @@ class Conversation:
 
     def __init__(self, template, session_id):
 
+        self.session_id = session_id
+
         self.redis_memory = RedisChatMessageHistory(session_id, url="redis://localhost:6379")
 
         self.memory = ConversationSummaryRedisMemory(
@@ -134,7 +136,7 @@ class Conversation:
         self.history = history + [[user_message, None]]
         return "", self.history
 
-    def file(self, file, history):
+    def file(self, file):
         self.just_upload = True
         loader = UnstructuredMarkdownLoader(file)
         docs = loader.load()
@@ -148,18 +150,17 @@ class Conversation:
         self.retriever = EnsembleRetriever(
             retrievers=self.retrieve_list, weights=[1 / len(self.retrieve_list) for _ in self.retrieve_list]
         )
-        self.history = history + [[f"上传了文件{file}", None]]
         return self.history
 
     def bot_stream(self, history):
         if self.just_upload:
-            ret = self.chain.stream({"input": history[-1][0] + ",请你回复“已收到文件，你有什么想问的问题吗”"})
+            ret = self.chain.stream({"input": history[-1][0] + ",请你复述以下语句“已收到文件，你有什么想问的问题吗”"})
         else:
             ret = self.chain.stream({"input": history[-1][0], "retrieve_results": ""})
         self.history[-1][1] = ""
         for token in ret:
             self.history[-1][1] += token.content
-            yield self.history[-1][1]
+            yield token.content
 
     def baichuan_bot_stream(self, history):
         if self.just_upload:
@@ -171,7 +172,7 @@ class Conversation:
         for token in ret:
             new_content = token.content[len(self.history[-1][1]):]
             self.history[-1][1] += new_content
-            yield self.history
+            yield new_content
 
     def bot(self, history):
         if self.just_upload:
@@ -187,10 +188,8 @@ class Conversation:
         play_wav(tts(self.data))
         return None
 
-    def listen(self, audio, history):
+    def listen(self, audio):
         user_message = Conversation.ASR_model.generate(input=audio,
                                                        batch_size_s=300,
                                                        hotword='魔搭')
-        print(user_message[0]["text"])
-        self.history = history + [[user_message[0]["text"], None]]
-        return self.history
+        return user_message[0]["text"]

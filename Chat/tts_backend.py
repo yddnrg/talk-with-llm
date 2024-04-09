@@ -46,13 +46,23 @@ USERS = {}
 template = [("system",
              "你是一个AI助手，现在你需要与用户交谈。"),
             MessagesPlaceholder(variable_name="history"), ("human", "{input}{retrieve_results}")]
-conv = Conversation(template, "foobar")
+
+conv_list = []
 
 if os.path.exists(config_path):
     with open(config_path, 'r', encoding='utf-8') as f:
         _config = json.load(f)
         tts_port = _config.get("tts_port", 5000)
         default_batch_size = _config.get("batch_size", 1)
+
+
+def get_conv(session_id):
+    for conv in conv_list:
+        if conv.session_id == session_id:
+            return conv
+    conv = Conversation(template, session_id)
+    conv_list.append(conv)
+    return conv
 
 
 @app.route('/character_list', methods=['GET'])
@@ -138,23 +148,77 @@ def chat():
     global character_name
     global models_path
 
-    # 尝试从JSON中获取数据，如果不是JSON，则从查询参数中获取
-    if request.is_json:
-        data = request.json
-    else:
-        data = request.args
+    data = request.json
 
-    user_text = urllib.parse.unquote(data.get('user_text', ''))
     history = data.get('history', [])
+    session_id = data.get('session_id')
+    file_type = data.get("input_type")
+    conv = get_conv(session_id)
 
     for pair in history:
         pair[0] = urllib.parse.unquote(pair[0])
         pair[1] = urllib.parse.unquote(pair[1])
 
     history[-1][1] = ""
-
+    if file_type == "file":
+        conv.file(history[-1][0][5:])
     conv.history = history
     return conv.bot_stream(history)
+
+
+@app.route('/save_chat', methods=['POST'])
+def save_chat():
+    global character_name
+    global models_path
+
+    data = request.json
+
+    history = data.get('history', [])
+    session_id = data.get('session_id')
+    conv = get_conv(session_id)
+
+    for pair in history:
+        pair[0] = urllib.parse.unquote(pair[0])
+        pair[1] = urllib.parse.unquote(pair[1])
+
+    conv.memory.save_context({"input": history[-1][0]}, {"output": history[-1][1]})
+    return history[-1][1]
+
+
+@app.route('/redis_chat', methods=['GET'])
+def redis_chat():
+    global character_name
+    global models_path
+
+    data = request.args
+
+    session_id = data.get('session_id')
+    conv = get_conv(session_id)
+
+    return conv.history
+
+
+@app.route('/asr', methods=['POST'])
+def asr():
+    global character_name
+    global models_path
+
+    data = request.json
+
+    history = data.get('history', [])
+    session_id = data.get('session_id')
+    audio = data.get("input_audio")
+    conv = get_conv(session_id)
+
+    for pair in history:
+        pair[0] = urllib.parse.unquote(pair[0])
+        pair[1] = urllib.parse.unquote(pair[1])
+
+    audio_text = conv.listen(audio)
+    history[-1][0] = audio_text
+    history[-1][1] = None
+
+    return history
 
 
 if __name__ == '__main__':
