@@ -8,6 +8,9 @@ import hashlib, json
 import os, sys
 from Chat.chat import Conversation
 from langchain_core.prompts import MessagesPlaceholder
+from Inference.load_infer_info import load_character, character_name, get_wav_from_text_api, models_path, \
+    update_character_info
+from flask_cors import CORS
 
 now_dir = os.getcwd()
 sys.path.append(now_dir)
@@ -18,10 +21,8 @@ os.environ["SERPAPI_API_KEY"] = "9200796cba4b2569d70549a440e2ee16c690401256613ec
 # 将当前文件所在的目录添加到 sys.path
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from Inference.load_infer_info import load_character, character_name, get_wav_from_text_api, models_path, \
-    update_character_info
-
 app = Flask(__name__)
+CORS(app)
 
 # 存储临时文件的字典
 temp_files = {}
@@ -35,9 +36,6 @@ def generate_file_hash(*args):
         hash_object.update(str(arg).encode())
     return hash_object.hexdigest()
 
-
-app = Flask(__name__)
-auth = HTTPBasicAuth()
 
 # 从配置文件读取配置
 config_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
