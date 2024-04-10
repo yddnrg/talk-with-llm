@@ -3,6 +3,19 @@
 本项目基于[GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS)
 和[TTS-GPT-SoVITS](https://github.com/X-T-E-R/TTS-for-GPT-soVITS)，使用langchain实现智能助手+语音生成
 
+使用[bigdl-llm](https://github.com/intel-analytics/bigdl)对大模型进行量化，减少模型大小并提升推理速度
+
+## 预览：
+
+![界面预览](screenshot/2024-04-10%20175814.png)
+
+![界面预览](screenshot/2024-04-10%20175850.png)
+
+## 环境要求
+
+1. python 3.9
+2. intel芯片或显卡
+
 ## 使用
 
 ### Windows
@@ -24,11 +37,13 @@ pip install -r requirements.txt
        文件夹中，release中模型非本人训练，在TTS-GPT-SoVITS项目的[分享](https://www.yuque.com/xter/zibxlp/gsximn7ditzgispg)
        中下载的
     4. 下载[Baichuan2-7B](https://huggingface.co/baichuan-inc/Baichuan2-7B-Chat)，并放置在 `Chat` 目录中
-    5. 下载[paraformer-zh](https://www.modelscope.cn/models/iic/speech_paraformer-large-vad-punc_asr_nat-zh-cn-16k-common-vocab8404-pytorch/files)，并放置在 `Chat` 目录中
+    5.
+    下载[paraformer-zh](https://www.modelscope.cn/models/iic/speech_paraformer-large-vad-punc_asr_nat-zh-cn-16k-common-vocab8404-pytorch/files)
+    ，并放置在 `Chat` 目录中
 
 3. **启动**：
     1. 运行 `Chat/trans_to_4bit.py` 量化Baichuan2-7B
-    2. 运行 `Chat/tts_backend.py` 注意terminal在根目录下启动，使用pycharm注意修改右上角编译选项 `Edit Configuration`
+    2. 运行 `Chat/backend.py` 注意terminal在根目录下启动，使用pycharm注意修改右上角编译选项 `Edit Configuration`
        中的 `Working directory` 为项目根目录
     3. 运行 `Chat/webui.py` ，注意启动目录同上
 
