@@ -45,7 +45,7 @@ default_read_data = """{
         "top_p": ${topP},
         "temperature": ${temperature},
         "stream": "${stream}",
-        "save_temp": "False"
+        "save_temp": "True"
     }
 }"""
 default_chat_data = """{
@@ -88,7 +88,9 @@ def read_aloud(
         top_p,
         temperature,
         character_emotion,
+        read_mode,
         stream="False",
+
 ):
     urlencoded_text = requests.utils.quote(text)
 
@@ -136,48 +138,47 @@ def read_aloud(
             gr.Warning(f"请求失败，状态码：{response.status_code}, 返回内容：{response.content}")
             return gr.Audio(None, type="filepath")
     else:
-        # 发送POST请求
-        response = requests.post(tts_endpoint, json=body, stream=True)
-        # 检查请求是否成功
+        if read_mode:
+            global p, streamAudio
+            # 打开音频流
+            streamAudio = p.open(format=p.get_format_from_width(2),
+                                 channels=1,
+                                 rate=32000,
+                                 output=True)
 
-        global p, streamAudio
-        # 打开音频流
-        streamAudio = p.open(format=p.get_format_from_width(2),
-                             channels=1,
-                             rate=32000,
-                             output=True)
+            response = requests.post(tts_endpoint, json=body, stream=True)
+            if response.status_code == 200:
+                save_path = (
+                    f"tmp_audio/{cha_name}{datetime.now().strftime('%Y%m%d%H%M%S%f')}.wav"
+                )
 
-        response = requests.post(tts_endpoint, json=body, stream=True)
-        if response.status_code == 200:
-            save_path = (
-                f"tmp_audio/{cha_name}{datetime.now().strftime('%Y%m%d%H%M%S%f')}.wav"
-            )
+                # 音频参数
+                channels = 1  # 单声道
+                sampwidth = 2  # 采样位宽，2字节（16位）
+                framerate = 32000  # 采样率，32000 Hz
 
-            # 音频参数
-            channels = 1  # 单声道
-            sampwidth = 2  # 采样位宽，2字节（16位）
-            framerate = 32000  # 采样率，32000 Hz
+                # 检查保存路径是否存在
+                if not os.path.exists("tmp_audio"):
+                    os.makedirs("tmp_audio")
 
-            # 检查保存路径是否存在
-            if not os.path.exists("tmp_audio"):
-                os.makedirs("tmp_audio")
+                # 打开一个新的 wave 文件，准备写入
+                with wave.open(save_path, 'wb') as wf:
+                    wf.setnchannels(channels)  # 设置声道数
+                    wf.setsampwidth(sampwidth)  # 设置采样位宽
+                    wf.setframerate(framerate)  # 设置采样率
+                    for data in response.iter_content(chunk_size=1024):
+                        wf.writeframes(data)
+                        if (streamAudio is not None) and (not streamAudio.is_stopped()):
+                            streamAudio.write(data)
 
-            # 打开一个新的 wave 文件，准备写入
-            with wave.open(save_path, 'wb') as wf:
-                wf.setnchannels(channels)  # 设置声道数
-                wf.setsampwidth(sampwidth)  # 设置采样位宽
-                wf.setframerate(framerate)  # 设置采样率
-                for data in response.iter_content(chunk_size=1024):
-                    wf.writeframes(data)
-                    if (streamAudio is not None) and (not streamAudio.is_stopped()):
-                        streamAudio.write(data)
-
-            # 停止和关闭流
-            if streamAudio is not None:
-                streamAudio.stop_stream()
-            return gr.Audio(save_path, type="filepath")
+                # 停止和关闭流
+                if streamAudio is not None:
+                    streamAudio.stop_stream()
+                return gr.Audio(save_path, type="filepath")
+            else:
+                gr.Warning(f"请求失败，状态码：{response.status_code}, 返回内容：{response.content}")
+                return gr.Audio(None, type="filepath")
         else:
-            gr.Warning(f"请求失败，状态码：{response.status_code}, 返回内容：{response.content}")
             return gr.Audio(None, type="filepath")
 
 
@@ -266,9 +267,9 @@ def get_redis_message(
     response = requests.get(get_redis_chat_endpoint, params=params)
     # 检查请求是否成功
     if response.status_code == 200:
-        history = json.loads(response.content)
-        # history = history.decode("unicode-escape")
-        return history
+        redis_history = json.loads(response.content)
+
+        return redis_history
     else:
         gr.Warning(f"请求失败，状态码：{response.status_code}, 返回内容：{response.content}")
         return []

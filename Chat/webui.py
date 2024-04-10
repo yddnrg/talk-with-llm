@@ -108,18 +108,19 @@ with (gr.Blocks() as app):
                     top_k = gr.Slider(minimum=1, maximum=30, value=6, label="Top K", step=1)
                     top_p = gr.Slider(minimum=0, maximum=1, value=0.8, label="Top P")
                     temperature = gr.Slider(minimum=0, maximum=1, value=0.8, label="Temperature")
+                    read_mode = gr.Checkbox(label="对话模式（自动生成音频并播放）")
                     batch_size.release(change_batch_size, inputs=[batch_size])
             with gr.Tabs():
-                with gr.Tab(label="请求完整音频"):
-                    with gr.Row():
-                        sendRequest = gr.Button("发送请求", variant="primary")
-                        audioRecieve = gr.Audio(None, label="音频输出", type="filepath", streaming=False)
                 with gr.Tab(label="流式音频"):
                     with gr.Row():
                         sendStreamRequest = gr.Button("发送并开始播放", variant="primary", interactive=True)
                         stopStreamButton = gr.Button("停止播放", variant="secondary")
                     with gr.Row():
                         audioStreamRecieve = gr.Audio(None, label="音频输出", interactive=False)
+                with gr.Tab(label="请求音频"):
+                    with gr.Row():
+                        sendRequest = gr.Button("发送请求", variant="primary")
+                        audioRecieve = gr.Audio(None, label="音频输出", type="filepath", streaming=False)
 
         txt_msg = txt.submit(ban_input, None, [txt, btn, audio_submit], queue=False
                              ).then(user_chat, [txt, chatbot], [txt, chatbot], queue=False
@@ -143,7 +144,8 @@ with (gr.Blocks() as app):
                                                                     top_p,
                                                                     temperature,
                                                                     character_emotion,
-                                                                    gr.State("True"),
+                                                                    read_mode,
+                                                                    gr.State("True")
                                                                 ],
                                                                 outputs=[audioStreamRecieve],
                                                                 )
@@ -169,7 +171,8 @@ with (gr.Blocks() as app):
                                                                      top_p,
                                                                      temperature,
                                                                      character_emotion,
-                                                                     gr.State("True"),
+                                                                     read_mode,
+                                                                     gr.State("True")
                                                                  ],
                                                                  outputs=[audioStreamRecieve],
                                                                  )
@@ -200,7 +203,8 @@ with (gr.Blocks() as app):
                                                                          top_p,
                                                                          temperature,
                                                                          character_emotion,
-                                                                         gr.State("True"),
+                                                                         read_mode,
+                                                                         gr.State("True")
                                                                      ],
                                                                      outputs=[audioStreamRecieve],
                                                                      )
@@ -220,6 +224,7 @@ with (gr.Blocks() as app):
                 temperature,
                 character_emotion,
                 gr.State("False"),
+                gr.State("False")
             ],
             outputs=[audioRecieve],
         ).then(lambda: gr.update(interactive=True), None, [sendRequest])
@@ -240,6 +245,7 @@ with (gr.Blocks() as app):
                 temperature,
                 character_emotion,
                 gr.State("True"),
+                gr.State("True")
             ],
             outputs=[audioStreamRecieve],
         ).then(
