@@ -1,8 +1,7 @@
 import soundfile as sf
 from flask import Flask, request, Response, jsonify, stream_with_context, send_file
-from flask_httpauth import HTTPBasicAuth
-import io, os
-import urllib.parse, sys
+import io
+import urllib.parse
 import tempfile
 import hashlib, json
 import os, sys
@@ -11,17 +10,17 @@ from langchain_core.prompts import MessagesPlaceholder
 from Inference.load_infer_info import load_character, character_name, get_wav_from_text_api, models_path, \
     update_character_info
 from flask_cors import CORS
+import ffmpeg
 
 now_dir = os.getcwd()
 sys.path.append(now_dir)
 sys.path.append(os.path.join(now_dir, "GPT_SoVITS"))
-os.environ["OPENAI_API_KEY"] = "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"
-os.environ["SERPAPI_API_KEY"] = "9200796cba4b2569d70549a440e2ee16c690401256613ec3cdeffc46edb47652"
 
 # 将当前文件所在的目录添加到 sys.path
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 app = Flask(__name__)
+
 CORS(app)
 
 # 存储临时文件的字典
@@ -46,7 +45,6 @@ template = [("system",
             MessagesPlaceholder(variable_name="history"), ("human", "{input}{retrieve_results}")]
 
 conv_list = []
-
 if os.path.exists(config_path):
     with open(config_path, 'r', encoding='utf-8') as f:
         _config = json.load(f)
@@ -217,6 +215,25 @@ def asr():
     history[-1][1] = None
 
     return history
+
+
+# @app.route("/receive", methods=['post'])
+# def form():
+#     files = request.files
+#     file_storage = files['audio']
+#     file_storage.save("test.wav")
+#     ffmpeg.input("test.wav").output("test.mp3").run()
+#     os.remove("test.wav")
+#     ffmpeg.input("test.mp3").output("test.wav").run()
+#     os.remove("test.mp3")
+#     # buffer_data = file_storage.read()
+#     #
+#     # with open(os.path.abspath(f'test.wav'), 'wb+') as f:
+#     #     f.write(buffer_data)
+#
+#     response = jsonify("File received and saved!")
+#
+#     return response
 
 
 if __name__ == '__main__':

@@ -282,7 +282,7 @@ def speech_recognition(
         history
 ):
     urlencoded_history = []
-    history += [["tmp", "tmp"]]
+    history += [["录音错误，请你忽略这句话", "tmp"]]
     for pair in history:
         urlencoded_history += [[requests.utils.quote(pair[0]), requests.utils.quote(pair[1])]]
     # 使用Template填充变量

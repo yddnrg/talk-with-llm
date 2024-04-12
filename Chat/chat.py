@@ -6,9 +6,6 @@ sys.path.append(os.path.join(now_dir, "GPT_SoVITS"))
 os.environ["OPENAI_API_KEY"] = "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"
 os.environ["SERPAPI_API_KEY"] = "9200796cba4b2569d70549a440e2ee16c690401256613ec3cdeffc46edb47652"
 
-from Inference.TTS import tts, play_wav
-from flask import Flask, request, Response, jsonify, stream_with_context, send_file
-from flask_httpauth import HTTPBasicAuth
 
 from operator import itemgetter
 
@@ -26,7 +23,6 @@ from langchain.retrievers import EnsembleRetriever
 from langchain_community.chat_message_histories import RedisChatMessageHistory
 from ConversationSummaryRedisMemory import ConversationSummaryRedisMemory
 
-app = Flask(__name__)
 
 SUMMARIZER_TEMPLATE = """
 请将以下内容逐步概括所提供的对话内容，并将新的概括添加到之前的概括中，形成新的概括。
@@ -182,11 +178,6 @@ class Conversation:
 
         self.history[-1][1] = ret
         return ret
-
-    def read_aloud(self, history):
-        self.data['text'] = "。。" + history[-1][1]
-        play_wav(tts(self.data))
-        return None
 
     def listen(self, audio):
         user_message = Conversation.ASR_model.generate(input=audio,
