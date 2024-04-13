@@ -148,7 +148,6 @@ def chat():
 
     history = data.get('history', [])
     session_id = data.get('session_id')
-    file_type = data.get("input_type")
     conv = get_conv(session_id)
 
     for pair in history:
@@ -156,10 +155,30 @@ def chat():
         pair[1] = urllib.parse.unquote(pair[1])
 
     history[-1][1] = ""
-    if file_type == "file":
-        conv.file(history[-1][0][5:])
     conv.history = history
-    return conv.bot_stream(history)
+    return Response(conv.bot_stream(history), mimetype='text/plain')
+
+# @app.route('/upload_file', methods=['POST'])
+# def chat():
+#     global character_name
+#     global models_path
+#
+#     data = request.json
+#
+#     history = data.get('history', [])
+#     session_id = data.get('session_id')
+#     file_type = data.get("input_type")
+#     conv = get_conv(session_id)
+#
+#     for pair in history:
+#         pair[0] = urllib.parse.unquote(pair[0])
+#         pair[1] = urllib.parse.unquote(pair[1])
+#
+#     history[-1][1] = ""
+#     if file_type == "file":
+#         conv.file(history[-1][0][5:])
+#     conv.history = history
+#     return Response(conv.bot_stream(history), mimetype='text/plain')
 
 
 @app.route('/save_chat', methods=['POST'])
@@ -199,41 +218,21 @@ def asr():
     global character_name
     global models_path
 
-    data = request.json
+    files = request.files
+    file_storage = files['audio']
+    file_storage.save("input.wav")
+    ffmpeg.input("input.wav").output("input.mp3").run()
+    os.remove("input.wav")
+    ffmpeg.input("input.mp3").output("input.wav").run()
+    os.remove("input.mp3")
 
-    history = data.get('history', [])
-    session_id = data.get('session_id')
-    audio = data.get("input_audio")
+    session_id = request.form.get('session_id')
+    audio = "input.wav"
     conv = get_conv(session_id)
 
-    for pair in history:
-        pair[0] = urllib.parse.unquote(pair[0])
-        pair[1] = urllib.parse.unquote(pair[1])
-
     audio_text = conv.listen(audio)
-    history[-1][0] = audio_text
-    history[-1][1] = None
 
-    return history
-
-
-# @app.route("/receive", methods=['post'])
-# def form():
-#     files = request.files
-#     file_storage = files['audio']
-#     file_storage.save("test.wav")
-#     ffmpeg.input("test.wav").output("test.mp3").run()
-#     os.remove("test.wav")
-#     ffmpeg.input("test.mp3").output("test.wav").run()
-#     os.remove("test.mp3")
-#     # buffer_data = file_storage.read()
-#     #
-#     # with open(os.path.abspath(f'test.wav'), 'wb+') as f:
-#     #     f.write(buffer_data)
-#
-#     response = jsonify("File received and saved!")
-#
-#     return response
+    return audio_text
 
 
 if __name__ == '__main__':
