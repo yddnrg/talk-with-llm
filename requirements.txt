@@ -51,4 +51,4 @@ langchainhub
 chromadb
 bs4
 redis
-bingbong
+pypdf

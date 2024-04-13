@@ -6,7 +6,6 @@ sys.path.append(os.path.join(now_dir, "GPT_SoVITS"))
 os.environ["OPENAI_API_KEY"] = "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"
 os.environ["SERPAPI_API_KEY"] = "9200796cba4b2569d70549a440e2ee16c690401256613ec3cdeffc46edb47652"
 
-
 from operator import itemgetter
 
 from langchain_core.prompts import ChatPromptTemplate
@@ -22,7 +21,7 @@ from langchain_community.vectorstores import Chroma
 from langchain.retrievers import EnsembleRetriever
 from langchain_community.chat_message_histories import RedisChatMessageHistory
 from ConversationSummaryRedisMemory import ConversationSummaryRedisMemory
-
+from langchain_community.document_loaders import PyPDFLoader
 
 SUMMARIZER_TEMPLATE = """
 请将以下内容逐步概括所提供的对话内容，并将新的概括添加到之前的概括中，形成新的概括。
@@ -99,12 +98,6 @@ class Conversation:
                 | RunnableLambda(self.print_res)
                 | Conversation.chat_model
         )
-
-        self.data = {'cha_name': '胡桃(测试)', 'character_emotion': 'default',
-                     'text': 'response_text',
-                     'text_language': '多语种混合', 'batch_size': 10, 'speed': 1, 'top_k': 6, 'top_p': 0.8,
-                     'temperature': 0.8,
-                     'stream': 'False', 'save_temp': 'True'}
         self.retrieve_list = []
         self.retriever = None
         self.just_upload = False
@@ -134,7 +127,11 @@ class Conversation:
 
     def file(self, file):
         self.just_upload = True
-        loader = UnstructuredMarkdownLoader(file)
+        file_extension = file.split(".")[-1]
+        if file_extension == "pdf":
+            loader = PyPDFLoader(file)
+        else:
+            loader = UnstructuredMarkdownLoader(file)
         docs = loader.load()
         text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
         splits = text_splitter.split_documents(docs)
@@ -184,3 +181,9 @@ class Conversation:
                                                        batch_size_s=300,
                                                        hotword='魔搭')
         return user_message[0]["text"]
+
+    def clear(self):
+        self.memory.clear()
+        self.history.clear()
+        self.retrieve_list.clear()
+        self.retriever = None

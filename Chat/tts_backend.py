@@ -11,6 +11,7 @@ from Inference.load_infer_info import load_character, character_name, get_wav_fr
     update_character_info
 from flask_cors import CORS
 import ffmpeg
+import redis
 
 now_dir = os.getcwd()
 sys.path.append(now_dir)
@@ -45,6 +46,11 @@ template = [("system",
             MessagesPlaceholder(variable_name="history"), ("human", "{input}{retrieve_results}")]
 
 conv_list = []
+r = redis.Redis(host="localhost", port="6379")
+keys = r.scan_iter("message_store:*")
+for key in keys:
+    conv_list.append(Conversation(template, key.decode()))
+
 if os.path.exists(config_path):
     with open(config_path, 'r', encoding='utf-8') as f:
         _config = json.load(f)
@@ -59,6 +65,14 @@ def get_conv(session_id):
     conv = Conversation(template, session_id)
     conv_list.append(conv)
     return conv
+
+
+def del_conv(session_id):
+    for conv in conv_list:
+        if conv.session_id == session_id:
+            conv.clear()
+            conv_list.remove(conv)
+            return
 
 
 @app.route('/character_list', methods=['GET'])
@@ -141,9 +155,6 @@ def tts():
 
 @app.route('/chat', methods=['POST'])
 def chat():
-    global character_name
-    global models_path
-
     data = request.json
 
     history = data.get('history', [])
@@ -158,34 +169,25 @@ def chat():
     conv.history = history
     return Response(conv.bot_stream(history), mimetype='text/plain')
 
-# @app.route('/upload_file', methods=['POST'])
-# def chat():
-#     global character_name
-#     global models_path
-#
-#     data = request.json
-#
-#     history = data.get('history', [])
-#     session_id = data.get('session_id')
-#     file_type = data.get("input_type")
-#     conv = get_conv(session_id)
-#
-#     for pair in history:
-#         pair[0] = urllib.parse.unquote(pair[0])
-#         pair[1] = urllib.parse.unquote(pair[1])
-#
-#     history[-1][1] = ""
-#     if file_type == "file":
-#         conv.file(history[-1][0][5:])
-#     conv.history = history
-#     return Response(conv.bot_stream(history), mimetype='text/plain')
+
+@app.route('/upload_file', methods=['POST'])
+def upload_file():
+    files = request.files
+    file_storage = files['doc']
+    filename = file_storage.filename
+    file_storage.save(filename)
+
+    session_id = request.form.get('session_id')
+    conv = get_conv(session_id)
+    conv.file(filename)
+
+    os.remove(filename)
+
+    return Response("already get file", mimetype='text/plain')
 
 
 @app.route('/save_chat', methods=['POST'])
 def save_chat():
-    global character_name
-    global models_path
-
     data = request.json
 
     history = data.get('history', [])
@@ -202,9 +204,6 @@ def save_chat():
 
 @app.route('/redis_chat', methods=['GET'])
 def redis_chat():
-    global character_name
-    global models_path
-
     data = request.args
 
     session_id = data.get('session_id')
@@ -213,11 +212,16 @@ def redis_chat():
     return conv.history
 
 
+@app.route('/all_redis_chat', methods=['GET'])
+def all_redis_chat():
+    response = []
+    for conv in conv_list:
+        response.append([conv.session_id,conv.history])
+
+        return response
+
 @app.route('/asr', methods=['POST'])
 def asr():
-    global character_name
-    global models_path
-
     files = request.files
     file_storage = files['audio']
     file_storage.save("input.wav")
@@ -234,6 +238,15 @@ def asr():
 
     return audio_text
 
+@app.route('/delete_chat', methods=['POST'])
+def delete_chat():
+    data = request.json
+
+    session_id = data.get('session_id')
+
+    del_conv(session_id)
+
+    return Response("already delete", mimetype='text/plain')
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=tts_port)
