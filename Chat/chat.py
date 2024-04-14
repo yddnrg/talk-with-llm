@@ -99,6 +99,9 @@ class Conversation:
                 | Conversation.chat_model
         )
         self.retrieve_list = []
+        if os.path.exists("Chat/Chroma") and os.path.isdir("Chat/Chroma"):
+            for db in os.listdir("Chat/Chroma"):
+                self.retrieve_list.append(Chroma(persist_directory=db, embedding_function=OpenAIEmbeddings()))
         self.retriever = None
         self.just_upload = False
 

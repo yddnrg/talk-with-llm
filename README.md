@@ -5,6 +5,8 @@
 
 使用[bigdl-llm](https://github.com/intel-analytics/bigdl)对大模型进行量化，减少模型大小并提升推理速度
 
+构建了一个向量数据库，基于Chroma与以下文档：[1](https://github.com/HIT-Alibaba/interview.git)，[2](https://github.com/Snailclimb/JavaGuide.git)，[3](https://github.com/febobo/web-interview.git)，[4](https://github.com/taizilongxu/interview_python.git)
+
 ## 预览：
 
 ![界面预览](screenshot/2024-04-10%20175814.png)
@@ -15,6 +17,7 @@
 
 1. python 3.9
 2. intel芯片或显卡
+3. redis
 
 ## 使用
 
@@ -29,22 +32,33 @@ pip install -r requirements.txt
 ```
 
 2. **下载相关文件**:
-    1. 下载并将 [ffmpeg.exe](https://huggingface.co/lj1995/VoiceConversionWebUI/blob/main/ffmpeg.exe)
+    1. 安装redis，并设置其端口号为6333，如果不方便修改端口号，请修改 `Chat\chat.py` 里修改6333为自己的端口号
+
+    2. 下载并将 [ffmpeg.exe](https://huggingface.co/lj1995/VoiceConversionWebUI/blob/main/ffmpeg.exe)
        和 [ffprobe.exe](https://huggingface.co/lj1995/VoiceConversionWebUI/blob/main/ffprobe.exe) 并放置在根目录下。
-    2. 从 [GPT-SoVITS Models](https://huggingface.co/lj1995/GPT-SoVITS)
+
+    3. 从 [GPT-SoVITS Models](https://huggingface.co/lj1995/GPT-SoVITS)
        下载预训练模型，并将它们放置在 `GPT_SoVITS\pretrained_models` 中。
-    3. 可从release中下载角色模型文件，解压后放在根目录 `trained`
+
+    4. 可从release中下载角色模型文件，解压后放在根目录 `trained`
        文件夹中，release中模型非本人训练，在TTS-GPT-SoVITS项目的[分享](https://www.yuque.com/xter/zibxlp/gsximn7ditzgispg)
        中下载的
-    4. 下载[Baichuan2-7B](https://huggingface.co/baichuan-inc/Baichuan2-7B-Chat)，并放置在 `Chat` 目录中
-    5.
-    下载[paraformer-zh](https://www.modelscope.cn/models/iic/speech_paraformer-large-vad-punc_asr_nat-zh-cn-16k-common-vocab8404-pytorch/files)
-    ，并放置在 `Chat` 目录中
+
+    5. 下载[Baichuan2-7B](https://huggingface.co/baichuan-inc/Baichuan2-7B-Chat)，并放置在 `Chat` 目录中
+
+    6. 下载[paraformer-zh](https://www.modelscope.cn/models/iic/speech_paraformer-large-vad-punc_asr_nat-zh-cn-16k-common-vocab8404-pytorch/files)
+    并放置在 `Chat` 目录中
+
+    7. 可从release中下载向量数据库文件，解压后放在 `Chat` 目录 `Chroma`
+       文件夹中，release中模型非本人训练，在TTS-GPT-SoVITS项目的[分享](https://www.yuque.com/xter/zibxlp/gsximn7ditzgispg)
+       中下载的
 
 3. **启动**：
     1. 运行 `Chat/trans_to_4bit.py` 量化Baichuan2-7B
+
     2. 运行 `Chat/backend.py` 注意terminal在根目录下启动，使用pycharm注意修改右上角编译选项 `Edit Configuration`
        中的 `Working directory` 为项目根目录
+
     3. 运行 `Chat/webui.py` ，注意启动目录同上
 
 以下为[原项目](https://github.com/RVC-Boss/GPT-SoVITS)说明
