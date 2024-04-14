@@ -66,7 +66,7 @@ class Conversation:
 
         self.session_id = session_id
 
-        self.redis_memory = RedisChatMessageHistory(session_id, url="redis://localhost:6379")
+        self.redis_memory = RedisChatMessageHistory(session_id, url="redis://localhost:6333")
 
         self.memory = ConversationSummaryRedisMemory(
             chat_memory=self.redis_memory,
@@ -132,7 +132,6 @@ class Conversation:
             loader = PyPDFLoader(file)
         else:
             loader = UnstructuredMarkdownLoader(file)
-        loader = UnstructuredMarkdownLoader(file)
         docs = loader.load()
         text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
         splits = text_splitter.split_documents(docs)
