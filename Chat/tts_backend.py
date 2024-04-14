@@ -149,12 +149,17 @@ def chat():
     history = data.get('history', [])
     session_id = data.get('session_id')
     file_type = data.get("input_type")
+    conv = get_conv(session_id)
 
     for pair in history:
         pair[0] = urllib.parse.unquote(pair[0])
         pair[1] = urllib.parse.unquote(pair[1])
 
-    return "hello"
+    history[-1][1] = ""
+    if file_type == "file":
+        conv.file(history[-1][0][5:])
+    conv.history = history
+    return conv.bot_stream(history)
 
 
 @app.route('/save_chat', methods=['POST'])
@@ -168,16 +173,9 @@ def save_chat():
     session_id = data.get('session_id')
     conv = get_conv(session_id)
 
-    conv = get_conv(session_id)
-
     for pair in history:
         pair[0] = urllib.parse.unquote(pair[0])
         pair[1] = urllib.parse.unquote(pair[1])
-
-    history[-1][1] = ""
-    if file_type == "file":
-        conv.file(history[-1][0][5:])
-    conv.history = history
 
     conv.memory.save_context({"input": history[-1][0]}, {"output": history[-1][1]})
     return history[-1][1]
