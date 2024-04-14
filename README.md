@@ -5,6 +5,8 @@
 
 使用[bigdl-llm](https://github.com/intel-analytics/bigdl)对大模型进行量化，减少模型大小并提升推理速度
 
+构建了一个向量数据库，基于Chroma与以下文档：[1](https://github.com/HIT-Alibaba/interview.git)，[2](https://github.com/Snailclimb/JavaGuide.git)，[3](https://github.com/febobo/web-interview.git)，[4](https://github.com/taizilongxu/interview_python.git)
+
 ## 预览：
 
 ![界面预览](screenshot/2024-04-10%20175814.png)
@@ -46,6 +48,10 @@ pip install -r requirements.txt
 
     6. 下载[paraformer-zh](https://www.modelscope.cn/models/iic/speech_paraformer-large-vad-punc_asr_nat-zh-cn-16k-common-vocab8404-pytorch/files)
     并放置在 `Chat` 目录中
+
+    7. 可从release中下载向量数据库文件，解压后放在 `Chat` 目录 `Chroma`
+       文件夹中，release中模型非本人训练，在TTS-GPT-SoVITS项目的[分享](https://www.yuque.com/xter/zibxlp/gsximn7ditzgispg)
+       中下载的
 
 3. **启动**：
     1. 运行 `Chat/trans_to_4bit.py` 量化Baichuan2-7B

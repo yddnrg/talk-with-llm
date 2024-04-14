@@ -54,9 +54,9 @@ SUMMARY_PROMPT = PromptTemplate(
 
 
 class Conversation:
-    chat_model = BaichuanChatModel()
+    # chat_model = BaichuanChatModel()
 
-    # chat_model = ChatOpenAI(streaming=True, max_tokens=2048)
+    chat_model = ChatOpenAI(streaming=True, max_tokens=2048)
 
     ASR_model = AutoModel(model="Chat/paraformer-zh", model_revision="v2.0.4",
                           vad_model="fsmn-vad", vad_model_revision="v2.0.4",
@@ -101,6 +101,9 @@ class Conversation:
                 | Conversation.chat_model
         )
         self.retrieve_list = []
+        if os.path.exists("Chat/Chroma") and os.path.isdir("Chat/Chroma"):
+            for db in os.listdir("Chat/Chroma"):
+                self.retrieve_list.append(Chroma(persist_directory=db, embedding_function=OpenAIEmbeddings()))
         self.retriever = None
         self.just_upload = False
 
