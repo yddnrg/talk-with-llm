@@ -46,7 +46,7 @@ template = [("system",
             MessagesPlaceholder(variable_name="history"), ("human", "{input}{retrieve_results}")]
 
 conv_list = []
-r = redis.Redis(host="localhost", port="6379")
+r = redis.Redis(host="localhost", port="6333")
 keys = r.scan_iter("message_store:*")
 for key in keys:
     conv_list.append(Conversation(template, key.decode()))

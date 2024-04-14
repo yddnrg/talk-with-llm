@@ -66,7 +66,7 @@ class Conversation:
 
         self.session_id = session_id
 
-        self.redis_memory = RedisChatMessageHistory(session_id, url="redis://localhost:6379")
+        self.redis_memory = RedisChatMessageHistory(session_id, url="redis://localhost:6333")
 
         self.memory = ConversationSummaryRedisMemory(
             chat_memory=self.redis_memory,
@@ -103,7 +103,7 @@ class Conversation:
         self.just_upload = False
 
     def get_message_history(self, session_id: str) -> RedisChatMessageHistory:
-        redis_memory = RedisChatMessageHistory(session_id, url="redis://localhost:6379")
+        redis_memory = RedisChatMessageHistory(session_id, url="redis://localhost:6333")
         return redis_memory
 
     def retrieve(self, question):
