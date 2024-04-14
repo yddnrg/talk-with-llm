@@ -159,7 +159,7 @@ def chat():
     if file_type == "file":
         conv.file(history[-1][0][5:])
     conv.history = history
-    return conv.bot_stream(history)
+    return conv.baichuan_bot_stream(history)
 
 
 @app.route('/save_chat', methods=['POST'])

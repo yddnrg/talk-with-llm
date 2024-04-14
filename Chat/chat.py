@@ -12,7 +12,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableLambda, RunnablePassthrough
 from langchain.prompts import PromptTemplate
 from langchain_openai import ChatOpenAI, OpenAI
-# from BaichuanChatModel import BaichuanChatModel
+from BaichuanChatModel import BaichuanChatModel
 from funasr import AutoModel
 from langchain_community.document_loaders import UnstructuredMarkdownLoader
 from langchain_openai import OpenAIEmbeddings
@@ -22,9 +22,11 @@ from langchain.retrievers import EnsembleRetriever
 from langchain_community.chat_message_histories import RedisChatMessageHistory
 from ConversationSummaryRedisMemory import ConversationSummaryRedisMemory
 from langchain_community.document_loaders import PyPDFLoader
+# from BaichuanLLM import BaichuanLLM
+import time
 
 SUMMARIZER_TEMPLATE = """
-请将以下内容逐步概括所提供的对话内容，并将新的概括添加到之前的概括中，形成新的概括。
+请将以下内容逐步概括所提供的对话内容，并将新的概括添加到之前的概括中，形成新的概括。EXAMPLE与END OF EXAMPLE之间的部分是给你的示例，并不是需要总结的内容
 
 EXAMPLE
 Current summary:
@@ -52,9 +54,9 @@ SUMMARY_PROMPT = PromptTemplate(
 
 
 class Conversation:
-    # chat_model = BaichuanChatModel()
+    chat_model = BaichuanChatModel()
 
-    chat_model = ChatOpenAI(streaming=True, max_tokens=2048)
+    # chat_model = ChatOpenAI(streaming=True, max_tokens=2048)
 
     ASR_model = AutoModel(model="Chat/paraformer-zh", model_revision="v2.0.4",
                           vad_model="fsmn-vad", vad_model_revision="v2.0.4",
@@ -66,7 +68,7 @@ class Conversation:
 
         self.session_id = session_id
 
-        self.redis_memory = RedisChatMessageHistory(session_id, url="redis://localhost:6379")
+        self.redis_memory = RedisChatMessageHistory(session_id, url="redis://localhost:6333")
 
         self.memory = ConversationSummaryRedisMemory(
             chat_memory=self.redis_memory,
@@ -103,7 +105,7 @@ class Conversation:
         self.just_upload = False
 
     def get_message_history(self, session_id: str) -> RedisChatMessageHistory:
-        redis_memory = RedisChatMessageHistory(session_id, url="redis://localhost:6379")
+        redis_memory = RedisChatMessageHistory(session_id, url="redis://localhost:6333")
         return redis_memory
 
     def retrieve(self, question):
@@ -132,7 +134,6 @@ class Conversation:
             loader = PyPDFLoader(file)
         else:
             loader = UnstructuredMarkdownLoader(file)
-        loader = UnstructuredMarkdownLoader(file)
         docs = loader.load()
         text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
         splits = text_splitter.split_documents(docs)
@@ -163,6 +164,7 @@ class Conversation:
             ret = self.chain.stream({"input": history[-1][0], "retrieve_results": ""})
 
         self.history[-1][1] = ""
+        print(f"stream begin:{time.time()}")
         for token in ret:
             new_content = token.content[len(self.history[-1][1]):]
             self.history[-1][1] += new_content

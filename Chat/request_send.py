@@ -5,6 +5,7 @@ import requests
 from string import Template
 import pyaudio, wave
 import os, sys
+import time
 
 now_dir = os.getcwd()
 sys.path.append(now_dir)
@@ -213,7 +214,9 @@ def get_bot_message(
     # 检查请求是否成功
     if response.status_code == 200:
 
-        for line in response.iter_content(chunk_size=2048):
+        for i, line in enumerate(response.iter_content(chunk_size=2048)):
+            if i == 0:
+                print(f"stream out:{time.time()}")
             if line:
                 history[-1][1] += line.decode()
             yield history
@@ -228,6 +231,7 @@ def save_bot_message(
         session_id,
         history
 ):
+    print(f"stream end:{time.time()}")
     urlencoded_history = []
     for pair in history:
         urlencoded_history += [[requests.utils.quote(pair[0]), requests.utils.quote(pair[1])]]

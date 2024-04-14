@@ -4,6 +4,7 @@ import os, sys
 from request_send import load_character_emotions, read_aloud, get_redis_message, get_bot_message, \
     save_bot_message, speech_recognition, default_chat_data, default_asr_data, default_read_data, \
     change_character_list, change_batch_size, stopAudioPlay, character_info_endpoint
+import time
 
 now_dir = os.getcwd()
 sys.path.append(now_dir)
@@ -35,6 +36,7 @@ with (gr.Blocks() as app):
 
 
             def user_chat(user_message, history):
+                print(f"input begin:{time.time()}")
                 history = history + [[user_message, None]]
                 return "", history
 

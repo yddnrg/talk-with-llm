@@ -54,7 +54,7 @@ class BaichuanChatModel(BaseChatModel):
                 else:
                     history += [{"role": self.message_map[type(message).__name__], "content": message.content}]
 
-        print(history)
+        # print(history)
         tokens = self.model.chat(self.tokenizer, history)
         message = AIMessage(content=tokens)
         generation = ChatGeneration(message=message)
