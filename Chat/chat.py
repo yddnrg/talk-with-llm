@@ -28,14 +28,14 @@ SUMMARIZER_TEMPLATE = """
 
 EXAMPLE
 Current summary:
-Human询问AI对人工智能的看法。AI认为人工智能是一种积极的力量。
+面试官询问面试者对人工智能的看法。面试者认为人工智能是一种积极的力量。
 
 New lines of conversation:
-Human：为什么你认为人工智能是一种积极的力量？
-AI：因为人工智能将帮助人类发挥他们的潜能。
+面试官：为什么你认为人工智能是一种积极的力量？
+面试者：因为人工智能将帮助人类发挥他们的潜能。
 
 New summary:
-Human询问AI对人工智能的看法。AI认为人工智能是一种积极的力量，因为它将帮助人类发挥他们的潜能。
+面试官询问面试者对人工智能的看法。面试者认为人工智能是一种积极的力量，因为它将帮助人类发挥他们的潜能。
 END OF EXAMPLE
 
 Current summary:
@@ -72,7 +72,7 @@ class Conversation:
             chat_memory=self.redis_memory,
             llm=OpenAI(),
             prompt=SUMMARY_PROMPT,
-            max_token_limit=200,
+            max_token_limit=1024,
             return_messages=True
         )
 
@@ -101,7 +101,9 @@ class Conversation:
         self.retrieve_list = []
         if os.path.exists("Chat/Chroma") and os.path.isdir("Chat/Chroma"):
             for db in os.listdir("Chat/Chroma"):
-                self.retrieve_list.append(Chroma(persist_directory=db, embedding_function=OpenAIEmbeddings()))
+                vector_store = Chroma(persist_directory=db, embedding_function=OpenAIEmbeddings())
+                self.retrieve_list.append(vector_store.as_retriever(search_type="similarity_score_threshold",
+                                                                    search_kwargs={"score_threshold": 0.8}))
         self.retriever = None
         self.just_upload = False
 
@@ -141,7 +143,7 @@ class Conversation:
         vectorstore = Chroma.from_documents(documents=splits, embedding=OpenAIEmbeddings())
         # Retrieve and generate using the relevant snippets of the blog.
         self.retrieve_list.append(
-            vectorstore.as_retriever(search_type="similarity_score_threshold", search_kwargs={"score_threshold": 0.5})
+            vectorstore.as_retriever(search_type="similarity_score_threshold", search_kwargs={"score_threshold": 0.8})
         )
         self.retriever = EnsembleRetriever(
             retrievers=self.retrieve_list, weights=[1 / len(self.retrieve_list) for _ in self.retrieve_list]
@@ -150,7 +152,7 @@ class Conversation:
 
     def bot_stream(self, history):
         if self.just_upload:
-            ret = self.chain.stream({"input": history[-1][0] + ",请你复述以下语句“已收到文件，你有什么想问的问题吗”"})
+            ret = self.chain.stream({"input": history[-1][0] + ",请你复述以下语句“已收到文件，我们继续面试”"})
         else:
             ret = self.chain.stream({"input": history[-1][0], "retrieve_results": ""})
         self.history[-1][1] = ""
@@ -160,7 +162,7 @@ class Conversation:
 
     def baichuan_bot_stream(self, history):
         if self.just_upload:
-            ret = self.chain.stream({"input": history[-1][0] + ",请你回复“已收到文件，你有什么想问的问题吗”"})
+            ret = self.chain.stream({"input": history[-1][0] + ",请你回复“已收到文件，我们继续面试”"})
         else:
             ret = self.chain.stream({"input": history[-1][0]})
 
@@ -172,7 +174,7 @@ class Conversation:
 
     def bot(self, history):
         if self.just_upload:
-            ret = self.chain.stream({"input": history[-1][0] + ",请你回复“已收到文件，你有什么想问的问题吗”"})
+            ret = self.chain.stream({"input": history[-1][0] + ",请你回复“已收到文件，我们继续面试”"})
         else:
             ret = self.chain.stream({"input": history[-1][0]})
 

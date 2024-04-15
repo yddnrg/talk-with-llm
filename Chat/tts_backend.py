@@ -42,7 +42,7 @@ config_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.j
 enable_auth = False
 USERS = {}
 template = [("system",
-             "你是一个AI助手，现在你需要与用户交谈。"),
+             "你是一个面试官，现在你需要与用户开始一场面试，用户在对话中可能会给你提供一些资料，但为了使得对话更加真实，不要在你的回复中体现你收到了资料，"),
             MessagesPlaceholder(variable_name="history"), ("human", "{input}{retrieve_results}")]
 
 conv_list = []
@@ -216,9 +216,10 @@ def redis_chat():
 def all_redis_chat():
     response = []
     for conv in conv_list:
-        response.append([conv.session_id,conv.history])
+        response.append([conv.session_id, conv.history])
 
         return response
+
 
 @app.route('/asr', methods=['POST'])
 def asr():
@@ -238,6 +239,7 @@ def asr():
 
     return audio_text
 
+
 @app.route('/delete_chat', methods=['POST'])
 def delete_chat():
     data = request.json
@@ -247,6 +249,7 @@ def delete_chat():
     del_conv(session_id)
 
     return Response("already delete", mimetype='text/plain')
+
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=tts_port)
